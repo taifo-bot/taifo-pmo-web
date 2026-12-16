@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<!--
+  taifo-pmo-tools｜PMO 工具網頁
+  版本：v0.1.1（2026-12-16）填入後台網址 API_URL
+        v0.1.0（2026-12-16）
+  本版範圍：首頁＋攝影機主檔（查詢／新增／更正／刪除／下載 Excel／修改紀錄／時鐘偏差歸零）
+  放在 GitHub Pages，在 LINE 裡用 LIFF 開；也可用瀏覽器直接開（網址加 ?k=測試代碼 進測試模式）
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PMO 工具</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ============================================================
+// 【設定區】部署時只需要改這裡
+// ============================================================
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbw8wT7BaEvSwlqDGe97AfLum3aKj_bbITYxcKTvl7FvmgvXl4QO6VccyReddCfrexSG/exec',   // Apps Script 網頁應用程式網址（…/exec）
+  LIFF_ID: '',   // LIFF ID（在 LINE Developers 建立 LIFF 後取得）
+  LOGO_URL: '',  // 左上角 Logo 圖片網址；空白時顯示「PMO」字樣
+  // 主色：霧藍。想換灰青可改成 main:'#4F7378', tint:'#E4F0F0', line:'#C3D9DA', deep:'#3E5E62'
+  THEME: { main: '#4A5578', tint: '#E6EBF4', line: '#C7D0E2', deep: '#3F4A6B' }
+};
+const APP_VERSION = 'v0.1.1（2026-12-16）';
+</script>
+<style>
+:root{--main:#4A5578;--tint:#E6EBF4;--line:#C7D0E2;--deep:#3F4A6B;--ink:#1F2733;--ink2:#3A4452;--muted:#5B6B80;--hair:#E3E6EB;--hair2:#EDEFF2;--bg:#F5F6F8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:1000px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column;border-left:1px solid var(--hair);border-right:1px solid var(--hair)}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--hair2);background:#fff;position:sticky;top:0;z-index:5}
+.logo{width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #DDE1E7;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--deep);flex:none;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain}
+.hello{font-size:17px;font-weight:700}
+.sub{font-size:13px;color:var(--muted)}
+.test-badge{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:12px;background:#F5EEDF;color:#7A5A22}
+.body{display:flex;flex:1;min-height:0}
+.side{width:176px;flex:none;border-right:1px solid var(--hair2);padding:14px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:63px;height:calc(100vh - 63px);align-self:flex-start}
+.nav{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:14px;user-select:none}
+.nav i{font-size:18px}
+.nav:hover{background:#F7F8FB}
+.nav.on{background:var(--tint);color:var(--deep);font-weight:700}
+.nav.off{color:#A3ACB8;cursor:default}
+.nav.off:hover{background:none}
+.side .ver{margin-top:auto;padding:10px 12px 0;font-size:12px;color:#9AA4B2}
+main{flex:1;min-width:0;padding:20px 24px 40px}
+.tabs{display:none}
+.mver{display:none}
+h2.title{font-size:17px;font-weight:700;margin:0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid #D6DAE0;background:#fff;color:var(--ink2);min-height:38px;white-space:nowrap}
+.btn i{font-size:17px}
+.btn.pri{background:var(--tint);border-color:var(--line);color:var(--deep)}
+.btn.danger{background:#F6E9EA;border-color:#E6C9CB;color:#8A3F43}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted);font-weight:400}
+.btn:disabled{opacity:.55;cursor:default}
+.pill{font-size:13px;padding:4px 12px;border-radius:16px;border:1px solid #D6DAE0;cursor:pointer;white-space:nowrap;background:#fff;user-select:none}
+.pill.on{background:var(--tint);border-color:var(--line);color:var(--deep);font-weight:700}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.srch{display:flex;align-items:center;gap:8px;border:1px solid #D6DAE0;border-radius:8px;padding:0 12px;height:40px;background:#fff}
+.srch i{color:#9AA4B2;font-size:18px}
+.srch input{border:none;outline:none;flex:1;font-size:15px;background:transparent;min-width:0}
+.st{font-size:12px;padding:2px 9px;border-radius:10px;white-space:nowrap;display:inline-block}
+.st-正常{background:#E7F1EC;color:#3E6B55}.st-離線{background:#F6E9EA;color:#8A3F43}.st-拆除未退租{background:#F5EEDF;color:#7A5A22}.st-已退租{background:#EEF0F3;color:#5B6B80}
+.tbl{border:1px solid var(--hair);border-radius:10px;overflow:hidden;margin-top:12px}
+.tr{display:grid;grid-template-columns:78px minmax(0,1fr) 118px 96px 92px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--hair2);cursor:pointer}
+.tr:first-child{border-top:none}
+.tr,.card{scroll-margin-top:80px}
+.tr:hover{background:#FAFBFC}
+.tr.sel{background:#F5F7FB}
+.tr.th{font-size:13px;color:var(--muted);cursor:default;background:#FAFBFC}
+.tr .no{font-weight:700}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.drift{font-size:12px;color:#8A3F43}
+.cards{margin-top:10px}
+.card{border:1px solid var(--hair);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;background:#fff}
+.card.sel{border-color:var(--line);background:#FAFBFD}
+.panel{border:1px solid var(--hair);border-radius:12px;padding:16px;background:#fff}
+.tbl .panel{border:none;border-top:1px solid var(--hair2);border-radius:0;background:#FBFCFD}
+.cards .panel{margin-top:6px}
+.kv{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px 12px;margin-top:12px}
+.kv>span:nth-child(odd){font-size:13px;color:var(--muted);padding-top:2px}
+.log{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair2)}
+.log-item{font-size:14px;padding:4px 0;display:flex;gap:10px}
+.log-item .t{color:var(--muted);flex:none;font-size:13px;padding-top:1px;width:132px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:12px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f.full{grid-column:1/-1}
+.f label{font-size:13px;color:var(--muted)}
+.f label b{color:#8A3F43;font-weight:400}
+.f input[type=text],.f select,.f textarea{border:1px solid #D6DAE0;border-radius:8px;padding:8px 11px;font-size:15px;background:#fff;outline:none;min-height:40px}
+.f textarea{min-height:64px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--main)}
+.f.err input,.f.err select{border-color:#C98A8D}
+.f .em{font-size:12px;color:#8A3F43}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--main)}
+.confirm{margin-top:12px;padding:12px 14px;border-radius:10px;background:#F6E9EA;color:#8A3F43;font-size:14px}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.tool{display:flex;gap:12px;align-items:center;border:1px solid var(--hair);border-radius:12px;padding:14px;cursor:pointer;background:#fff}
+.tool:hover{border-color:var(--line)}
+.tool .ic{width:40px;height:40px;border-radius:10px;background:var(--tint);color:var(--deep);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.tool .nm{font-size:16px;font-weight:700}
+.tool.off{cursor:default;background:#FBFBFC}
+.tool.off .ic{background:#EEF0F3;color:#A3ACB8}
+.tool.off .nm{color:#8A94A3}
+.soon{font-size:12px;padding:2px 8px;border-radius:10px;background:#EEF0F3;color:#5B6B80;margin-left:6px;font-weight:400}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2B3340;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:50;max-width:90vw;display:none}
+.center{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
+.code{font-family:Consolas,monospace;background:#F5F6F8;border:1px solid var(--hair);border-radius:8px;padding:8px 12px;font-size:13px;word-break:break-all}
+@media (max-width:760px){
+  .app{border:none}
+  .hd{padding:10px 14px}
+  .side{display:none}
+  main{padding:14px 12px 90px}
+  .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--hair2);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;text-align:center;font-size:12px;padding:8px 0 9px;color:var(--muted);cursor:pointer;min-height:52px}
+  .tab i{display:block;font-size:21px}
+  .tab.on{color:var(--deep);font-weight:700}
+  .tab.off{color:#B5BCC6}
+  .tools{grid-template-columns:1fr}
+  .mver{display:block}
+  .form{grid-template-columns:1fr}
+  .kv{grid-template-columns:86px minmax(0,1fr)}
+  .log-item{flex-direction:column;gap:0}
+  .log-item .t{width:auto}
+  .btn{min-height:44px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="center"><div class="sub">載入中…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 狀態與共用工具
+// ============================================================
+const S = {
+  token: '', testKey: '', lineName: '', me: null,
+  view: 'home', project: '', data: null,
+  q: '', filter: '全部', sel: '', mode: '', // mode: '' | 'edit' | 'new' | 'delete'
+  errors: {}, busy: false, logs: {}
+};
+const TOOLS = [
+  { id: 'milestone', icon: 'ti-camera', name: 'Milestone 截圖／影片', desc: '申請截圖或匯出影片', ready: false },
+  { id: 'cameras', icon: 'ti-list-details', name: '攝影機主檔', desc: '查詢、新增、更正、下載清單', ready: true },
+  { id: 'baseline', icon: 'ti-photo-check', name: '基準畫面', desc: '查看與更新攝影機基準', ready: false },
+  { id: 'records', icon: 'ti-history', name: '我的申請紀錄', desc: '看處理進度與結果', ready: false },
+  { id: 'projects', icon: 'ti-folders', name: '專案管理', desc: '新增專案、上傳清單', ready: false }
+];
+const STATUS = ['正常', '離線', '拆除未退租', '已退租'];
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function toast(msg, ms) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms || 2600);
+}
+function greet() {
+  const h = new Date().getHours();
+  return h < 11 ? '早安' : h < 18 ? '午安' : '晚安';
+}
+function driftText(sec, short) {
+  const s = parseInt(sec, 10) || 0;
+  if (!s) return short ? '' : '無';
+  const a = Math.abs(s), m = Math.floor(a / 60), r = a % 60;
+  if (short) return (s > 0 ? '快' : '慢') + Math.max(1, Math.round(a / 60)) + '分';
+  return (s > 0 ? '快 ' : '慢 ') + (m ? m + ' 分 ' : '') + (r ? r + ' 秒' : '');
+}
+function applyTheme() {
+  const r = document.documentElement.style, t = CONFIG.THEME;
+  r.setProperty('--main', t.main); r.setProperty('--tint', t.tint);
+  r.setProperty('--line', t.line); r.setProperty('--deep', t.deep);
+}
+
+async function api(action, data) {
+  if (!CONFIG.API_URL) throw { code: 'NOT_CONFIGURED', msg: '尚未設定 API_URL' };
+  let res;
+  try {
+    const r = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: S.token, testKey: S.testKey, data: data || {} })
+    });
+    res = await r.json();
+  } catch (e) {
+    throw { code: 'NETWORK', msg: '連線失敗，請確認網路後再試一次' };
+  }
+  if (!res.ok) {
+    if (res.code === 'LOGIN_EXPIRED' && window.liff && liff.isLoggedIn && liff.isLoggedIn()) {
+      liff.logout(); location.reload();
+    }
+    throw res;
+  }
+  return res.data;
+}
+
+// ============================================================
+// 啟動
+// ============================================================
+async function boot() {
+  applyTheme();
+  const params = new URLSearchParams(location.search);
+  S.testKey = params.get('k') || '';
+  try {
+    if (!S.testKey) {
+      if (!CONFIG.LIFF_ID) return fatal('網頁尚未設定 LIFF_ID，請聯絡管理者。');
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      S.token = liff.getIDToken();
+      try { S.lineName = (await liff.getProfile()).displayName; } catch (e) {}
+    }
+    S.me = await api('me');
+    const h = location.hash.replace('#', '');
+    S.view = TOOLS.some(t => t.id === h && t.ready) ? h : 'home';
+    if (S.me.projects.length) S.project = S.me.projects[0].name;
+    render();
+    if (S.view === 'cameras') loadCameras();
+  } catch (e) {
+    if (e.code === 'NO_PERMISSION') return noPermission(e);
+    fatal(e.msg || String(e));
+  }
+}
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace('#', '') || 'home';
+  if (h === S.view) return;
+  go(h, true);
+});
+
+function fatal(msg) {
+  document.getElementById('app').innerHTML =
+    `<div class="center"><i class="ti ti-alert-circle" style="font-size:30px;color:#8A3F43"></i><div style="font-weight:700">無法開啟</div><div class="sub">${esc(msg)}</div></div>`;
+}
+function noPermission(e) {
+  document.getElementById('app').innerHTML = `<div class="center">
+    <i class="ti ti-lock" style="font-size:30px;color:var(--muted)"></i>
+    <div style="font-size:17px;font-weight:700">${esc(e.name || S.lineName || '')} 您好，您還沒有使用權限</div>
+    <div class="sub">請把下面這串代碼傳給管理者，開通後重新開啟即可</div>
+    <div class="code" id="uid">${esc(e.userId)}</div>
+    <button class="btn pri" onclick="copyUid()"><i class="ti ti-copy"></i>複製代碼</button></div>`;
+}
+function copyUid() {
+  const t = document.getElementById('uid').textContent;
+  navigator.clipboard.writeText(t).then(() => toast('已複製'), () => toast('請長按代碼手動複製'));
+}
+
+// ============================================================
+// 外框：標題列、側邊選單（電腦）、底部分頁（手機）
+// ============================================================
+function render() {
+  const name = (S.me && S.me.name) || S.lineName || '';
+  const logo = CONFIG.LOGO_URL ? `<img src="${esc(CONFIG.LOGO_URL)}" alt="Logo">` : 'PMO';
+  const navItems = [{ id: 'home', icon: 'ti-home', name: '首頁', ready: true }].concat(TOOLS.map(t => ({ id: t.id, icon: t.icon, name: t.id === 'milestone' ? 'Milestone' : t.name, ready: t.ready })));
+  const tabItems = [
+    { id: 'home', icon: 'ti-home', name: '首頁', ready: true },
+    { id: 'milestone', icon: 'ti-camera', name: '申請', ready: false },
+    { id: 'cameras', icon: 'ti-list-details', name: '攝影機', ready: true },
+    { id: 'records', icon: 'ti-history', name: '紀錄', ready: false }
+  ];
+  document.getElementById('app').innerHTML = `
+    <header class="hd">
+      <div class="logo">${logo}</div>
+      <div style="min-width:0"><div class="hello">${esc(name)} ${greet()}</div><div class="sub">請選擇要做的選單</div></div>
+      ${S.me && S.me.test ? '<span class="test-badge">測試模式</span>' : ''}
+    </header>
+    <div class="body">
+      <nav class="side">
+        ${navItems.map(n => `<div class="nav ${S.view === n.id ? 'on' : ''} ${n.ready ? '' : 'off'}" ${n.ready ? `onclick="go('${n.id}')"` : 'title="下一階段開放"'}><i class="ti ${n.icon}"></i>${esc(n.name)}</div>`).join('')}
+        <div class="ver">${APP_VERSION}</div>
+      </nav>
+      <main id="main"></main>
+    </div>
+    <nav class="tabs">
+      ${tabItems.map(n => `<div class="tab ${S.view === n.id ? 'on' : ''} ${n.ready ? '' : 'off'}" ${n.ready ? `onclick="go('${n.id}')"` : `onclick="toast('下一階段開放')"`}><i class="ti ${n.icon}"></i>${n.name}</div>`).join('')}
+    </nav>`;
+  renderMain();
+}
+
+function go(view, fromHash) {
+  const t = TOOLS.find(x => x.id === view);
+  if (view !== 'home' && (!t || !t.ready)) { toast('下一階段開放'); return; }
+  S.view = view; S.mode = ''; S.sel = '';
+  if (!fromHash) location.hash = view === 'home' ? '' : view;
+  render();
+  if (view === 'cameras') loadCameras();
+  window.scrollTo(0, 0);
+}
+
+function renderMain() {
+  const m = document.getElementById('main');
+  if (!m) return;
+  if (S.view === 'home') m.innerHTML = homeHtml();
+  else if (S.view === 'cameras') m.innerHTML = camerasHtml();
+}
+
+// ============================================================
+// 首頁
+// ============================================================
+function homeHtml() {
+  return `<h2 class="title">PMO 工具</h2>
+    <div class="sub" style="margin-top:2px">正在開放的功能可直接點選，其他功能會陸續上線</div>
+    <div class="tools">${TOOLS.map(t => `
+      <div class="tool ${t.ready ? '' : 'off'}" ${t.ready ? `onclick="go('${t.id}')"` : ''}>
+        <div class="ic"><i class="ti ${t.icon}"></i></div>
+        <div style="min-width:0"><div class="nm">${esc(t.name)}${t.ready ? '' : '<span class="soon">下一階段</span>'}</div><div class="sub">${esc(t.desc)}</div></div>
+        ${t.ready ? '<i class="ti ti-chevron-right" style="margin-left:auto;color:#9AA4B2"></i>' : ''}
+      </div>`).join('')}</div>
+    <div class="sub mver" style="margin-top:24px;text-align:center">版本 ${APP_VERSION}</div>`;
+}
+
+// ============================================================
+// 攝影機主檔
+// ============================================================
+async function loadCameras() {
+  if (!S.project) { renderMain(); return; }
+  S.data = null; renderMain();
+  try {
+    S.data = await api('listCameras', { project: S.project });
+  } catch (e) {
+    S.data = { error: e.msg || '讀取失敗' };
+  }
+  renderMain();
+}
+
+function filtered() {
+  if (!S.data || !S.data.cameras) return [];
+  const q = S.q.trim().toUpperCase();
+  return S.data.cameras.filter(c =>
+    (S.filter === '全部' || c['狀態'] === S.filter) &&
+    (!q || [c['攝影機編號'], c['站名／點位'], c['電路編號'], c['地址']].join(' ').toUpperCase().includes(q)));
+}
+
+function camerasHtml() {
+  if (!S.me.projects.length) {
+    return `<h2 class="title">攝影機主檔</h2><div class="empty">目前沒有可使用的專案，請聯絡管理者開通</div>`;
+  }
+  const d = S.data;
+  const counts = d && d.counts ? d.counts : {};
+  const total = d && d.cameras ? d.cameras.length : 0;
+  let h = `<div class="row"><h2 class="title">攝影機主檔</h2><span class="sub">${esc(S.project)}${d && d.cameras ? '　' + total + ' 支' : ''}</span>
+      <span style="margin-left:auto" class="row">
+        <button class="btn pri" onclick="startNew()" ${d && d.cameras ? '' : 'disabled'}><i class="ti ti-plus"></i>新增</button>
+        <button class="btn" onclick="exportXlsx(this)" ${d && d.cameras ? '' : 'disabled'}><i class="ti ti-download"></i><span class="dl-label">下載 Excel</span></button>
+      </span></div>
+    <div class="pills" style="margin-top:14px">${S.me.projects.map(p => `<span class="pill ${p.name === S.project ? 'on' : ''}" data-p="${esc(p.name)}" onclick="pickProject(this.dataset.p)">${esc(p.name)}</span>`).join('')}</div>
+    <div class="srch" style="margin-top:12px"><i class="ti ti-search"></i><input id="q" placeholder="搜尋編號、站名、電路編號或地址" value="${esc(S.q)}" oninput="onSearch(this.value)">${S.q ? '<i class="ti ti-x" style="cursor:pointer" onclick="onSearch(\'\');document.getElementById(\'q\').value=\'\'"></i>' : ''}</div>
+    <div class="pills" style="margin-top:10px">${['全部'].concat(STATUS).map(f => `<span class="pill ${S.filter === f ? 'on' : ''}" style="font-size:12px;padding:3px 10px" onclick="pickFilter('${f}')">${f} ${counts[f] != null ? counts[f] : ''}</span>`).join('')}</div>
+    <div id="list">${listHtml()}</div>`;
+  return h;
+}
+
+function listHtml() {
+  const d = S.data;
+  if (!d) return `<div class="empty">載入中…</div>`;
+  if (d.error) return `<div class="empty">${esc(d.error)}<div style="margin-top:10px"><button class="btn" onclick="loadCameras()"><i class="ti ti-refresh"></i>重新載入</button></div></div>`;
+  const rows = filtered();
+  const mobile = window.matchMedia('(max-width:760px)').matches;
+  let h = '';
+  if (S.mode === 'new') h += `<div class="panel" style="margin-top:12px">${formHtml(null)}</div>`;
+  if (!rows.length) return h + `<div class="empty">${S.q || S.filter !== '全部' ? '找不到符合條件的攝影機' : '這個專案還沒有攝影機，按「新增」開始建立'}</div>`;
+
+  if (mobile) {
+    h += `<div class="cards">` + rows.map(c => {
+      const no = c['攝影機編號'], sel = S.sel === no;
+      return `<div class="card ${sel ? 'sel' : ''}" data-no="${esc(no)}" onclick="pick(this.dataset.no)">
+          <div class="row" style="flex-wrap:nowrap"><b>${esc(no)}</b><span class="ell">${esc(c['站名／點位'])}</span><span style="margin-left:auto" class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span></div>
+          <div class="sub mono" style="margin-top:2px">${esc(c['電路編號'])}${c['留存基準畫面'] === '是' ? '　<i class="ti ti-photo"></i>' : ''}${driftText(c['時鐘偏差（秒）'], true) ? '　<span class="drift">' + driftText(c['時鐘偏差（秒）'], true) + '</span>' : ''}</div>
+        </div>${sel ? detailHtml(c) : ''}`;
+    }).join('') + `</div>`;
+  } else {
+    h += `<div class="tbl"><div class="tr th"><span>編號</span><span>站名／點位</span><span>電路編號</span><span>狀態</span><span>基準／偏差</span></div>` +
+      rows.map(c => {
+        const no = c['攝影機編號'], sel = S.sel === no;
+        return `<div class="tr ${sel ? 'sel' : ''}" data-no="${esc(no)}" onclick="pick(this.dataset.no)">
+            <span class="no ell">${esc(no)}</span><span class="ell" title="${esc(c['站名／點位'])}">${esc(c['站名／點位'])}</span>
+            <span class="mono">${esc(c['電路編號'])}</span><span><span class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span></span>
+            <span>${c['留存基準畫面'] === '是' ? '<i class="ti ti-photo" style="color:var(--deep)"></i> ' : ''}<span class="drift">${driftText(c['時鐘偏差（秒）'], true)}</span></span>
+          </div>${sel ? detailHtml(c) : ''}`;
+      }).join('') + `</div>`;
+  }
+  h += `<div class="sub" style="margin-top:8px">顯示 ${rows.length} 筆</div>`;
+  return h;
+}
+
+function detailHtml(c) {
+  const no = c['攝影機編號'];
+  if (S.mode === 'edit') return `<div class="panel" onclick="event.stopPropagation()">${formHtml(c)}</div>`;
+  const drift = parseInt(c['時鐘偏差（秒）'], 10) || 0;
+  const logs = S.logs[no];
+  return `<div class="panel" onclick="event.stopPropagation()">
+    <div class="row"><span style="font-size:16px;font-weight:700">${esc(no)}　${esc(c['站名／點位'])}</span><span class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span>
+      <span style="margin-left:auto" class="row">
+        <button class="btn pri" onclick="startEdit()"><i class="ti ti-edit"></i>更正</button>
+        <button class="btn" onclick="askDelete()" aria-label="刪除"><i class="ti ti-trash"></i></button>
+      </span></div>
+    ${S.mode === 'delete' ? `<div class="confirm"><div>確定要刪除 <b>${esc(no)}</b> 嗎？刪除後資料會留在修改紀錄裡。</div>
+        <div class="row" style="margin-top:10px"><button class="btn danger" onclick="doDelete(this)"><i class="ti ti-trash"></i>確定刪除</button><button class="btn ghost" onclick="cancelMode()">取消</button></div></div>` : ''}
+    <div class="kv">
+      <span>電路編號</span><span class="mono">${esc(c['電路編號'])}</span>
+      <span>地址</span><span>${esc(c['地址']) || '<span class="sub">—</span>'}</span>
+      <span>時鐘偏差</span><span>${esc(driftText(drift))}${c['偏差量測日期'] ? '<span class="sub">　' + esc(c['偏差量測日期']) + ' 量測</span>' : ''}${drift ? ' <button class="btn ghost" style="min-height:0;padding:2px 8px" onclick="resetDrift(this)">歸零</button>' : ''}</span>
+      <span>基準畫面</span><span>${c['留存基準畫面'] === '是' ? '已勾選留存<span class="sub">（擷取功能下一階段開放）</span>' : '<span class="sub">未留存</span>'}</span>
+      <span>備註</span><span>${esc(c['備註']) || '<span class="sub">—</span>'}</span>
+      <span>最後修改</span><span class="sub" style="color:var(--ink2)">${esc(c['最後修改時間'])}　${esc(c['最後修改人'])}</span>
+    </div>
+    <div class="log"><div class="sub" style="margin-bottom:4px"><i class="ti ti-history"></i> 修改紀錄</div>
+      ${logs == null ? '<div class="sub">載入中…</div>' : logs.length ? logs.map(l => `<div class="log-item"><span class="t">${esc(l.time)}</span><span>${esc(l.by)}　${esc(l.action)}${l.field ? '「' + esc(l.field) + '」' : ''}${l.action === '更正' || l.action === '時鐘偏差歸零' ? '：' + esc(l.before) + ' → ' + esc(l.after) : l.action === '新增' ? '：' + esc(l.after) : ''}</span></div>`).join('') : '<div class="sub">尚無紀錄</div>'}
+    </div></div>`;
+}
+
+function formHtml(c) {
+  const isNew = !c;
+  const v = k => esc((S.draft && S.draft[k] != null) ? S.draft[k] : (c ? c[k] : (k === '狀態' ? '正常' : '')));
+  const err = k => S.errors[k] ? `<span class="em">${esc(S.errors[k])}</span>` : '';
+  const cls = k => 'f' + (S.errors[k] ? ' err' : '');
+  const base = (S.draft && S.draft['留存基準畫面'] != null) ? S.draft['留存基準畫面'] : (c ? c['留存基準畫面'] : '');
+  return `<div style="font-size:16px;font-weight:700">${isNew ? '新增攝影機' : '更正 ' + esc(c['攝影機編號'])}</div>
+    <div class="form" id="fm">
+      <div class="${cls('攝影機編號')}"><label>攝影機編號 <b>*</b></label><input type="text" name="攝影機編號" value="${v('攝影機編號')}" placeholder="N001">${err('攝影機編號')}</div>
+      <div class="${cls('站名／點位')}"><label>站名／點位 <b>*</b></label><input type="text" name="站名／點位" value="${v('站名／點位')}">${err('站名／點位')}</div>
+      <div class="${cls('電路編號')}"><label>電路編號 <b>*</b></label><input type="text" name="電路編號" value="${v('電路編號')}" placeholder="MV00005787" autocapitalize="characters">${err('電路編號')}</div>
+      <div class="${cls('狀態')}"><label>狀態 <b>*</b></label><select name="狀態">${STATUS.map(s => `<option ${v('狀態') === s ? 'selected' : ''}>${s}</option>`).join('')}</select>${err('狀態')}</div>
+      <div class="f full"><label>地址</label><input type="text" name="地址" value="${v('地址')}"></div>
+      <div class="f full"><label>備註</label><textarea name="備註">${v('備註')}</textarea></div>
+      <div class="f full"><label class="chk"><input type="checkbox" name="留存基準畫面" ${base === '是' ? 'checked' : ''}>留存基準畫面</label></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn pri" onclick="save(this)"><i class="ti ti-check"></i>儲存</button><button class="btn ghost" onclick="cancelMode()">取消</button></div>`;
+}
+
+// ---------- 互動 ----------
+function refreshList() {
+  const l = document.getElementById('list');
+  if (l) l.innerHTML = listHtml(); else renderMain();
+}
+function onSearch(v) { S.q = v; S.sel = ''; S.mode = S.mode === 'new' ? 'new' : ''; refreshList(); }
+function pickFilter(f) { S.filter = f; S.sel = ''; if (S.mode !== 'new') S.mode = ''; renderMain(); }
+function pickProject(p) {
+  if (p === S.project) return;
+  S.project = p; S.sel = ''; S.mode = ''; S.q = ''; S.filter = '全部'; S.logs = {};
+  loadCameras();
+}
+function pick(no) {
+  if (S.mode === 'edit' || S.mode === 'new') { if (!confirm('還沒儲存，確定要離開嗎？')) return; }
+  S.sel = S.sel === no ? '' : no; S.mode = ''; S.errors = {}; S.draft = null;
+  refreshList();
+  if (S.sel && S.logs[no] == null) loadLog(no);
+}
+async function loadLog(no) {
+  try { S.logs[no] = await api('cameraLog', { project: S.project, camNo: no }); }
+  catch (e) { S.logs[no] = []; }
+  if (S.sel === no && !S.mode) refreshList();
+}
+function startEdit() { S.mode = 'edit'; S.errors = {}; S.draft = null; refreshList(); }
+function startNew() { S.mode = 'new'; S.sel = ''; S.errors = {}; S.draft = null; refreshList(); window.scrollTo(0, 0); }
+function askDelete() { S.mode = 'delete'; refreshList(); }
+function cancelMode() { S.mode = ''; S.errors = {}; S.draft = null; refreshList(); }
+
+function readForm() {
+  const fm = document.getElementById('fm'), o = {};
+  fm.querySelectorAll('input[type=text],select,textarea').forEach(el => o[el.name] = el.value.trim());
+  o['電路編號'] = o['電路編號'].toUpperCase();
+  o['留存基準畫面'] = fm.querySelector('input[name="留存基準畫面"]').checked ? '是' : '';
+  return o;
+}
+function checkForm(o) {
+  const e = {};
+  if (!o['攝影機編號']) e['攝影機編號'] = '請填攝影機編號';
+  if (!o['站名／點位']) e['站名／點位'] = '請填站名／點位';
+  if (!o['電路編號']) e['電路編號'] = '請填電路編號';
+  else if (!/^MV\d{8}$/.test(o['電路編號'])) e['電路編號'] = '格式應為 MV 加 8 位數字，例如 MV00005787';
+  return e;
+}
+async function save(btn) {
+  const o = readForm();
+  S.draft = o;
+  S.errors = checkForm(o);
+  if (Object.keys(S.errors).length) { refreshList(); scrollToError(); return; }
+  const original = S.mode === 'edit' ? S.sel : null;
+  btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i>儲存中…';
+  try {
+    const r = await api('saveCamera', { project: S.project, original, camera: o });
+    const cams = S.data.cameras;
+    if (original) {
+      const i = cams.findIndex(c => c['攝影機編號'] === original);
+      if (i >= 0) cams[i] = r.camera;
+    } else {
+      cams.push(r.camera);
+    }
+    recount();
+    S.sel = r.camera['攝影機編號']; S.mode = ''; S.errors = {}; S.draft = null;
+    delete S.logs[original || ''];
+    delete S.logs[S.sel];
+    toast(r.unchanged ? '沒有變更' : (original ? '已更正' : '已新增'));
+    renderMain(); scrollToSel();
+    loadLog(S.sel);
+  } catch (e) {
+    if (e.code === 'INVALID' && e.errors) {
+      S.errors = {}; e.errors.forEach(x => { if (!S.errors[x.field]) S.errors[x.field] = x.msg; });
+      refreshList(); scrollToError();
+    } else {
+      toast(e.msg || '儲存失敗'); btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i>儲存';
+    }
+  }
+}
+async function doDelete(btn) {
+  btn.disabled = true;
+  try {
+    await api('deleteCamera', { project: S.project, camNo: S.sel });
+    S.data.cameras = S.data.cameras.filter(c => c['攝影機編號'] !== S.sel);
+    recount(); toast('已刪除 ' + S.sel);
+    S.sel = ''; S.mode = ''; renderMain();
+  } catch (e) { toast(e.msg || '刪除失敗'); btn.disabled = false; }
+}
+async function resetDrift(btn) {
+  if (!confirm('確定要把 ' + S.sel + ' 的時鐘偏差歸零嗎？（攝影機時鐘已校正好時才歸零）')) return;
+  btn.disabled = true;
+  try {
+    const r = await api('resetDrift', { project: S.project, camNo: S.sel });
+    const i = S.data.cameras.findIndex(c => c['攝影機編號'] === S.sel);
+    if (i >= 0) S.data.cameras[i] = r.camera;
+    delete S.logs[S.sel]; toast('已歸零'); refreshList(); loadLog(S.sel);
+  } catch (e) { toast(e.msg || '失敗'); btn.disabled = false; }
+}
+function scrollToError() {
+  const el = document.querySelector('.f.err');
+  if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function scrollToSel() {
+  const el = document.querySelector('[data-no="' + CSS.escape(S.sel) + '"]');
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function recount() {
+  const c = { '全部': S.data.cameras.length };
+  STATUS.forEach(s => c[s] = 0);
+  S.data.cameras.forEach(x => { if (c[x['狀態']] != null) c[x['狀態']]++; });
+  S.data.counts = c;
+}
+async function exportXlsx(btn) {
+  btn.disabled = true;
+  const lab = btn.querySelector('.dl-label'); const old = lab.textContent; lab.textContent = '產生中…';
+  try {
+    const r = await api('exportCameras', { project: S.project });
+    const bin = atob(r.base64), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = r.fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const inLine = window.liff && liff.isInClient && (() => { try { return liff.isInClient(); } catch (e) { return false; } })();
+    toast(inLine ? 'LINE 內建瀏覽器可能無法存檔，若沒下載請改用電腦開啟' : '已下載 ' + r.fileName, 4000);
+  } catch (e) { toast(e.msg || '下載失敗'); }
+  btn.disabled = false; lab.textContent = old;
+}
+window.addEventListener('resize', () => { if (S.view === 'cameras') { clearTimeout(window._rz); window._rz = setTimeout(refreshList, 150); } });
+
+boot();
+</script>
+</body>
+</html>
