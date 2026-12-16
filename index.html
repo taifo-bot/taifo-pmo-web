@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.2.4（2026-12-16）分享連結時顯示 Taifo Logo＋「PMO 工具」預覽卡（og.png）、分頁小圖示（icon.png）；版面加寬到 1200px；三個機關共用同一組欄寬（編號欄 140px）；編號與站名／點位完整顯示、過長自動換行，不再出現「…」
+  版本：v0.3.0（2026-12-16）Milestone 截圖申請（單筆、全部攝影機）、我的申請紀錄、結果頁（縮圖、標記時間不對只重拍選取的攝影機）、連線設定頁（只有管理者）；需搭配 Apps Script v0.2.0
+  v0.2.4（2026-12-16）分享連結時顯示 Taifo Logo＋「PMO 工具」預覽卡（og.png）、分頁小圖示（icon.png）；版面加寬到 1200px；三個機關共用同一組欄寬（編號欄 140px）；編號與站名／點位完整顯示、過長自動換行，不再出現「…」
   v0.2.3（2026-12-16）左上角換成 Taifo 橫式 Logo（內嵌，不用另外上傳圖檔）
   v0.2.2（2026-12-16）層次配色：選單白底卡片＋左條、機關下拉白底灰框、選中篩選深藍實心、選中列極淡藍＋左條、展開詳情近白＋淡左條、主按鈕白底藍框
         v0.2.1（2026-12-16）主色改用 B（官網藍），橘色只留標題列細線
@@ -46,7 +47,7 @@ const CONFIG = {
     B: { main: '#1F7BAA', tint: '#EEF6FB', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.2.4（2026-12-16）';
+const APP_VERSION = 'v0.3.0（2026-12-16）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
@@ -124,7 +125,7 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .f.full{grid-column:1/-1}
 .f label{font-size:13px;color:var(--muted)}
 .f label b{color:#8A3F43;font-weight:400}
-.f input[type=text],.f select,.f textarea{border:1px solid #D6DAE0;border-radius:8px;padding:8px 11px;font-size:15px;background:#fff;outline:none;min-height:40px}
+.f input[type=text],.f input[type=password],.f select,.f textarea{border:1px solid #D6DAE0;border-radius:8px;padding:8px 11px;font-size:15px;background:#fff;outline:none;min-height:40px}
 .f textarea{min-height:64px;resize:vertical}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--main)}
 .f.err input,.f.err select{border-color:#C98A8D}
@@ -164,6 +165,73 @@ h2.title{font-size:18px;font-weight:700;margin:0}
   .log-item .t{width:auto}
   .btn{min-height:44px}
 }
+/* ===== v0.3.0 Milestone 申請、申請紀錄、結果頁、連線設定 ===== */
+.seg{display:inline-flex;border:1px solid #CBD2DB;border-radius:10px;overflow:hidden;background:#fff}
+.seg>span{padding:8px 16px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.seg>span+span{border-left:1px solid #CBD2DB}
+.seg .on{background:var(--deep);color:#fff;font-weight:700}
+.seg .off{color:#8A94A3}
+.seg>span{white-space:nowrap}
+.sec .proj select{min-width:0}
+.sec{border:1px solid var(--hair);border-radius:12px;padding:14px 16px;margin-top:14px;background:#fff}
+.sec-t{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sec-t>b{width:22px;height:22px;border-radius:50%;background:var(--tint);color:var(--deep);font-size:12px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.sec .pill{display:inline-flex;align-items:center;gap:2px;font-size:14px;padding:6px 16px}
+.tm{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px 14px}
+.dt{display:flex;gap:6px}.dt input[type=date]{flex:1.3}.dt input[type=time]{flex:1}
+.f input[type=date],.f input[type=time]{border:1px solid #D6DAE0;border-radius:8px;padding:8px 10px;font-size:15px;background:#fff;outline:none;min-height:40px;min-width:0;font-family:inherit;color:var(--ink)}
+.hint{margin-top:10px;font-size:13px;color:var(--ink2);background:#F5F7FA;border-radius:8px;padding:7px 10px;display:flex;gap:6px;align-items:flex-start}
+.hint i{color:var(--deep);font-size:16px;margin-top:1px}
+.mres{border:1px solid var(--hair);border-radius:10px;margin-top:10px;max-height:300px;overflow-y:auto}
+.mres .chk{padding:6px 12px;min-height:42px;border-top:1px solid var(--hair2);margin:0}
+.mres .mall{border-top:none;background:#F1F3F6;font-size:13px;font-weight:700;color:var(--muted);position:sticky;top:0}
+.mrow .mno{flex:none;min-width:96px}.mrow .full{flex:1}.mrow .mcir{flex:none;font-size:13px}
+.allcam{border:1px solid var(--hair);border-radius:10px;padding:4px 12px;margin-bottom:10px;width:fit-content}
+.allcam.on{border-color:var(--line);background:var(--tint);box-shadow:inset 3px 0 0 var(--main)}
+.picked{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 6px 4px 10px;border-radius:16px;background:var(--tint);border:1px solid var(--line);color:var(--ink2)}
+.chip b{color:var(--deep)}.chip i{cursor:pointer;color:var(--muted);font-size:15px}
+.bar{position:sticky;bottom:0;margin-top:16px;padding:12px 0;background:#fff;border-top:1px solid var(--hair);display:flex;align-items:center;gap:12px;justify-content:space-between}
+.ctbl{margin-top:14px;border:1px solid var(--hair);border-radius:10px;overflow:hidden}
+.crow{display:grid;grid-template-columns:120px minmax(0,1fr) 120px 150px;gap:10px;padding:9px 12px;border-top:1px solid var(--hair2);align-items:center;font-size:14px}
+.crow:first-child{border-top:none}
+.rq .tr{grid-template-columns:170px minmax(0,1fr) 150px 20px}
+.sumrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:stretch}
+.sum{border:1px solid var(--hair);border-radius:10px;padding:8px 16px;text-align:center;min-width:84px}
+.sum b{display:block;font-size:22px;color:var(--deep)}.sum span{font-size:12px;color:var(--muted)}
+.sum.bad b{color:#8E3238}
+.nas{flex:1;min-width:260px;border:1px solid var(--hair);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.nas .sub{grid-column:1/-1}.nas .code{padding:4px 8px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.shot{border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:#fff}
+.shot.mk{border-color:#C98A8D;box-shadow:inset 0 0 0 1px #C98A8D}
+.ph{position:relative;aspect-ratio:16/9;background:#ccc}.ph svg{display:block;width:100%;height:100%}
+.ph .ts{position:absolute;left:6px;top:5px;color:#fff;font:600 12px Consolas,monospace;text-shadow:0 0 3px #000}
+.ph.black{background:#111;color:#bbb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px}.ph.black i{font-size:24px}
+.si{display:flex;gap:8px;align-items:flex-start;padding:8px 10px 4px;font-size:14px}.si b{flex:none}.si .st{margin-left:auto;flex:none}
+.mk-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 10px 10px;font-size:13px}
+.mk-in label{color:var(--muted)}.mk-in input{border:1px solid #D6DAE0;border-radius:8px;padding:4px 8px;font-size:15px;min-height:36px;font-family:inherit}
+.ph img,.shot>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ddd}
+.ph{display:flex;align-items:center;justify-content:center}
+.ph.wait{background:#F1F3F6;color:var(--muted);flex-direction:column;gap:4px;font-size:13px}.ph.wait i{font-size:22px}
+.fx{padding:0 10px 8px}
+.pill.off{color:#8A94A3;background:#FBFBFC}.pill .soon{font-style:normal}
+.seg .soon,.pill .soon{font-style:normal}
+.okic{width:56px;height:56px;border-radius:50%;background:#E3F0E8;color:#2F6B4A;display:flex;align-items:center;justify-content:center;font-size:30px}
+@media (max-width:760px){
+  .tm{grid-template-columns:1fr}
+  .sec{padding:12px}
+  .bar{bottom:52px;flex-direction:column;align-items:stretch;gap:8px}
+  .bar .btn{width:100%}
+  .crow{grid-template-columns:auto minmax(0,1fr);row-gap:2px}
+  .crow .mono,.crow .drift{grid-column:2}
+  .mrow .mcir{display:none}
+  .rq .tr{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.rq .tr>span:first-child{grid-column:1/-1}.rq .tr>i{display:none}
+  .grid{grid-template-columns:1fr 1fr;gap:8px}.si{font-size:13px;flex-wrap:wrap}.si .full{flex-basis:100%}
+  .nas{min-width:0;flex-basis:100%}
+  .mrow .mno{min-width:0}
+  .seg{display:flex}.seg>span{flex:1;justify-content:center;padding:8px 6px}.seg .soon{font-size:11px;padding:1px 6px}.seg .xl{display:none}
+}
 </style>
 </head>
 <body>
@@ -183,12 +251,14 @@ const S = {
   errors: {}, busy: false, logs: {}
 };
 const TOOLS = [
-  { id: 'milestone', icon: 'ti-camera', name: 'Milestone 截圖／影片', desc: '申請截圖或匯出影片', ready: false },
+  { id: 'milestone', icon: 'ti-camera', name: 'Milestone 截圖／影片', desc: '申請截圖（影片下一階段）', ready: true },
   { id: 'cameras', icon: 'ti-list-details', name: '攝影機主檔', desc: '查詢、新增、更正、下載清單', ready: true },
   { id: 'baseline', icon: 'ti-photo-check', name: '基準畫面', desc: '查看與更新攝影機基準', ready: false },
-  { id: 'records', icon: 'ti-history', name: '我的申請紀錄', desc: '看處理進度與結果', ready: false },
+  { id: 'records', icon: 'ti-history', name: '我的申請紀錄', desc: '看處理進度、結果，時間不對可重拍', ready: true },
   { id: 'projects', icon: 'ti-folders', name: '專案管理', desc: '新增專案、上傳清單', ready: false }
 ];
+const CONN_TOOL = { id: 'conn', icon: 'ti-plug-connected', name: '連線設定', desc: 'Milestone 帳密、公司電腦主機狀態（只有管理者）', ready: true };
+function allTools() { return S.me && S.me.role === '管理者' ? TOOLS.concat([CONN_TOOL]) : TOOLS; }
 const STATUS = ['正常', '離線', '拆除未退租', '已退租'];
 
 function esc(s) {
@@ -255,10 +325,10 @@ async function boot() {
     }
     S.me = await api('me');
     const h = location.hash.replace('#', '');
-    S.view = TOOLS.some(t => t.id === h && t.ready) ? h : 'home';
+    S.view = allTools().some(t => t.id === h && t.ready) ? h : 'home';
     if (S.me.projects.length) S.project = S.me.projects[0].name;
     render();
-    if (S.view === 'cameras') loadCameras();
+    openView();
   } catch (e) {
     if (e.code === 'NO_PERMISSION') return noPermission(e);
     fatal(e.msg || String(e));
@@ -293,12 +363,12 @@ function copyUid() {
 function render() {
   const name = (S.me && S.me.name) || S.lineName || '';
   const logo = CONFIG.LOGO_URL ? `<img src="${esc(CONFIG.LOGO_URL)}" alt="Logo">` : 'PMO';
-  const navItems = [{ id: 'home', icon: 'ti-home', name: '首頁', ready: true }].concat(TOOLS.map(t => ({ id: t.id, icon: t.icon, name: t.id === 'milestone' ? 'Milestone' : t.name, ready: t.ready })));
+  const navItems = [{ id: 'home', icon: 'ti-home', name: '首頁', ready: true }].concat(allTools().map(t => ({ id: t.id, icon: t.icon, name: t.id === 'milestone' ? 'Milestone' : t.name, ready: t.ready })));
   const tabItems = [
     { id: 'home', icon: 'ti-home', name: '首頁', ready: true },
-    { id: 'milestone', icon: 'ti-camera', name: '申請', ready: false },
+    { id: 'milestone', icon: 'ti-camera', name: '申請', ready: true },
     { id: 'cameras', icon: 'ti-list-details', name: '攝影機', ready: true },
-    { id: 'records', icon: 'ti-history', name: '紀錄', ready: false }
+    { id: 'records', icon: 'ti-history', name: '紀錄', ready: true }
   ];
   document.getElementById('app').innerHTML = `
     <header class="hd">
@@ -319,13 +389,21 @@ function render() {
   renderMain();
 }
 
-function go(view, fromHash) {
-  const t = TOOLS.find(x => x.id === view);
+function openView() {
+  if (S.view !== 'records') clearTimeout(R.timer);
+  if (S.view === 'cameras') loadCameras();
+  else if (S.view === 'milestone') openMilestone();
+  else if (S.view === 'records') openRecords();
+  else if (S.view === 'conn') openConn();
+}
+function go(view, fromHash, keepOpen) {
+  if (view === 'records' && !keepOpen) { R.open = ''; R.req = null; }
+  const t = allTools().find(x => x.id === view);
   if (view !== 'home' && (!t || !t.ready)) { toast('下一階段開放'); return; }
   S.view = view; S.mode = ''; S.sel = '';
   if (!fromHash) location.hash = view === 'home' ? '' : view;
   render();
-  if (view === 'cameras') loadCameras();
+  openView();
   window.scrollTo(0, 0);
 }
 
@@ -334,6 +412,9 @@ function renderMain() {
   if (!m) return;
   if (S.view === 'home') m.innerHTML = homeHtml();
   else if (S.view === 'cameras') m.innerHTML = camerasHtml();
+  else if (S.view === 'milestone') m.innerHTML = msHtml();
+  else if (S.view === 'records') m.innerHTML = recHtml();
+  else if (S.view === 'conn') m.innerHTML = connHtml();
 }
 
 // ============================================================
@@ -342,7 +423,7 @@ function renderMain() {
 function homeHtml() {
   return `<h2 class="title">PMO 工具</h2>
     <div class="sub" style="margin-top:2px">正在開放的功能可直接點選，其他功能會陸續上線</div>
-    <div class="tools">${TOOLS.map(t => `
+    <div class="tools">${allTools().map(t => `
       <div class="tool ${t.ready ? '' : 'off'}" ${t.ready ? `onclick="go('${t.id}')"` : ''}>
         <div class="ic"><i class="ti ${t.icon}"></i></div>
         <div style="min-width:0"><div class="nm">${esc(t.name)}${t.ready ? '' : '<span class="soon">下一階段</span>'}</div><div class="sub">${esc(t.desc)}</div></div>
@@ -596,6 +677,326 @@ async function exportXlsx(btn) {
   btn.disabled = false; lab.textContent = old;
 }
 window.addEventListener('resize', () => { if (S.view === 'cameras') { clearTimeout(window._rz); window._rz = setTimeout(refreshList, 150); } });
+
+// ============================================================
+// Milestone 申請（v0.3.0）
+// ============================================================
+const CAMS = {};   // 各機關攝影機清單快取
+const M = { project: '', type: '截圖', date: '', time: '', q: '', picked: [], all: false, step: 'form', err: '', busy: false, done: null };
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function readyProjects() { return S.me.projects.filter(p => p.status === '啟用'); }
+
+async function loadMsCams() {
+  const p = M.project;
+  if (!p || CAMS[p]) { renderMain(); return; }
+  renderMain();
+  try { CAMS[p] = (await api('listCameras', { project: p })).cameras; }
+  catch (e) { CAMS[p] = { error: e.msg || '讀取失敗' }; }
+  if (S.view === 'milestone') renderMain();
+}
+function openMilestone() {
+  if (!M.project || !readyProjects().some(p => p.name === M.project)) M.project = (readyProjects()[0] || {}).name || '';
+  if (!M.date) { M.date = todayStr(); M.time = '10:00'; }
+  loadMsCams();
+}
+function msCams() { const c = CAMS[M.project]; return Array.isArray(c) ? c : []; }
+function msHits() {
+  const q = M.q.trim().toUpperCase();
+  return q ? msCams().filter(c => [c['攝影機編號'], c['站名／點位'], c['電路編號']].join(' ').toUpperCase().includes(q)) : [];
+}
+
+function msHtml() {
+  if (M.step === 'confirm') return msConfirmHtml();
+  if (M.step === 'done') return msDoneHtml();
+  const rp = readyProjects();
+  const head = `<div class="row"><h2 class="title">Milestone 申請</h2><span class="sub">截圖或影片，完成後存到 NAS</span></div>
+    <div class="seg" style="margin-top:14px"><span class="on">單筆申請</span><span class="off" onclick="toast('批次上傳下一階段開放')">批次上傳<span class="xl"> Excel</span><em class="soon">下一階段</em></span></div>`;
+  if (!rp.length) return head + `<div class="empty">目前沒有已設定 Milestone 連線的機關，請聯絡管理者</div>`;
+  const raw = CAMS[M.project];
+  const cams = msCams();
+  const picked = M.all ? cams : M.picked.map(no => cams.find(c => c['攝影機編號'] === no)).filter(Boolean);
+  const off = picked.filter(c => c['狀態'] !== '正常').length;
+  const drifted = picked.filter(c => +c['時鐘偏差（秒）']);
+  let camBox;
+  if (!raw) camBox = `<div class="sub" style="padding:10px 2px">載入攝影機清單中…</div>`;
+  else if (raw.error) camBox = `<div class="sub" style="padding:10px 2px">${esc(raw.error)}　<button class="btn" onclick="delete CAMS[M.project];loadMsCams()"><i class="ti ti-refresh"></i>重新載入</button></div>`;
+  else camBox = `<label class="chk allcam ${M.all ? 'on' : ''}"><input type="checkbox" ${M.all ? 'checked' : ''} onchange="M.all=this.checked;M.err='';renderMain()"><b>全部攝影機</b><span class="sub">（${cams.length} 支）</span></label>
+      ${M.all ? `<div class="hint"><i class="ti ti-checks"></i>已選 ${esc(M.project)} 全部 ${cams.length} 支${off ? `；其中 ${off} 支不是「正常」狀態，查無影像會放黑色替代圖` : ''}。要改成自己挑，取消勾選即可</div>`
+      : `<div class="srch"><i class="ti ti-search"></i><input id="mq" placeholder="輸入編號、站名或電路編號，例如：淡水、N00、MV000057" value="${esc(M.q)}" oninput="M.q=this.value;msList()"></div>
+      <div id="mlist">${msListHtml()}</div>
+      ${picked.length ? `<div class="picked">${picked.map(c => `<span class="chip"><b>${esc(c['攝影機編號'])}</b>${esc(c['站名／點位'])}<i class="ti ti-x" data-no="${esc(c['攝影機編號'])}" onclick="msToggle(this.dataset.no)"></i></span>`).join('')}<span class="btn ghost" style="min-height:30px;padding:2px 8px" onclick="M.picked=[];keepY()">清除全部</span></div>` : ''}`}
+      ${drifted.length ? `<div class="hint"><i class="ti ti-clock"></i>${drifted.slice(0, 8).map(c => esc(c['攝影機編號']) + ' 時鐘' + driftText(c['時鐘偏差（秒）'])).join('、')}${drifted.length > 8 ? ` 等 ${drifted.length} 支` : ''}，系統會自動調整時間</div>` : ''}`;
+  return head + `
+    <div class="sec"><div class="sec-t"><b>1</b>機關與類型</div>
+      <div class="proj" style="margin-top:0"><label for="mproj">機關</label><select id="mproj" onchange="M.project=this.value;M.picked=[];M.q='';M.all=false;M.err='';loadMsCams()">${S.me.projects.map(p => `<option value="${esc(p.name)}" ${p.name === M.project ? 'selected' : ''} ${p.status === '啟用' ? '' : 'disabled'}>${esc(p.name)}${p.status === '啟用' ? '' : '（待設定連線）'}</option>`).join('')}</select></div>
+      <div class="proj"><label>類型</label><div class="pills"><span class="pill on"><i class="ti ti-photo"></i> 截圖</span><span class="pill off" onclick="toast('影片匯出下一階段開放')"><i class="ti ti-movie"></i> 影片<em class="soon">下一階段</em></span></div></div>
+    </div>
+    <div class="sec"><div class="sec-t"><b>2</b>截圖時間</div>
+      <div class="tm"><div class="f"><label>日期</label><input type="date" id="mdate" value="${M.date}" max="${todayStr()}" onchange="M.date=this.value;M.err=''"></div><div class="f"><label>時間</label><input type="time" id="mtime" value="${M.time}" onchange="M.time=this.value;M.err=''"></div></div>
+    </div>
+    <div class="sec"><div class="sec-t"><b>3</b>攝影機 <span class="sub" style="font-weight:400">已選 ${picked.length} 支</span></div>
+      ${camBox}
+    </div>
+    ${M.err ? `<div class="confirm" id="merr">${esc(M.err)}</div>` : ''}
+    <div class="bar"><div class="sub" style="min-width:0">${msSummary(picked.length)}</div><button class="btn pri" onclick="msNext()"><i class="ti ti-send"></i>下一步：確認</button></div>`;
+}
+function msListHtml() {
+  if (!M.q.trim()) return `<div class="sub" style="padding:10px 2px">輸入關鍵字後勾選；可以再搜下一個，已勾的會留在下方</div>`;
+  const hits = msHits();
+  if (!hits.length) return `<div class="sub" style="padding:10px 2px">找不到符合的攝影機</div>`;
+  const allPicked = hits.every(c => M.picked.includes(c['攝影機編號']));
+  return `<div class="mres"><label class="chk mall"><input type="checkbox" ${allPicked ? 'checked' : ''} onchange="msAll(this.checked)">全選這 ${hits.length} 支</label>${hits.slice(0, 50).map(c => `
+      <label class="chk mrow"><input type="checkbox" data-no="${esc(c['攝影機編號'])}" ${M.picked.includes(c['攝影機編號']) ? 'checked' : ''} onchange="msToggle(this.dataset.no)">
+      <b class="mno">${esc(c['攝影機編號'])}</b><span class="full">${esc(c['站名／點位'])}</span><span class="mono mcir">${esc(c['電路編號'])}</span>${c['狀態'] !== '正常' ? `<span class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span>` : ''}</label>`).join('')}
+      ${hits.length > 50 ? `<div class="sub" style="padding:8px 12px">只列前 50 支，請再加關鍵字縮小範圍；「全選」會選全部 ${hits.length} 支</div>` : ''}</div>`;
+}
+function msList() { const el = document.getElementById('mlist'); if (el) el.innerHTML = msListHtml(); }
+function keepY() {
+  const y = window.scrollY, a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+  renderMain(); window.scrollTo(0, y);
+  if (id) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+function msToggle(no) { const i = M.picked.indexOf(no); i < 0 ? M.picked.push(no) : M.picked.splice(i, 1); M.err = ''; keepY(); }
+function msAll(on) {
+  msHits().forEach(c => { const no = c['攝影機編號'], i = M.picked.indexOf(no); if (on && i < 0) M.picked.push(no); if (!on && i >= 0) M.picked.splice(i, 1); });
+  M.err = ''; keepY();
+}
+function fmtD(d) { return String(d || '').replace(/-/g, '/'); }
+function msWhen() { return `${fmtD(M.date)} ${M.time}`; }
+function msSummary(n) { return `<b style="color:var(--ink)">${M.type}</b>　${esc(M.project)}　${n} 支　${msWhen()}`; }
+function msNext() {
+  const dt = new Date(M.date + 'T' + M.time + ':00');
+  M.err = !M.date || !M.time ? '請填截圖日期和時間'
+    : isNaN(dt) ? '日期或時間格式不正確'
+    : dt > new Date() ? '截圖時間不能晚於現在'
+    : (!M.all && !M.picked.length) ? '請至少勾選一支攝影機' : '';
+  if (M.err) { renderMain(); const e = document.getElementById('merr'); if (e) e.scrollIntoView({ block: 'center' }); return; }
+  M.step = 'confirm'; renderMain(); window.scrollTo(0, 0);
+}
+function msConfirmHtml() {
+  const cams = msCams(), picked = M.all ? cams : M.picked.map(no => cams.find(c => c['攝影機編號'] === no)).filter(Boolean);
+  const list = M.all ? picked.filter(c => c['狀態'] !== '正常' || +c['時鐘偏差（秒）']) : picked;
+  return `<h2 class="title">確認申請內容</h2><div class="sub" style="margin-top:2px">確認無誤後送出，公司電腦會依序處理</div>
+    <div class="panel" style="margin-top:14px">
+      <div class="kv" style="margin-top:0"><span>類型</span><span><b>${M.type}</b></span><span>機關</span><span>${esc(M.project)}</span>
+        <span>截圖時間</span><span>${msWhen()}</span>
+        <span>攝影機</span><span>${M.all ? '全部 ' : ''}${picked.length} 支</span></div>
+      ${M.all ? `<div class="sub" style="margin-top:14px">${list.length ? '下面只列出要留意的（非正常狀態或有時鐘偏差）' : '全部都是正常狀態、沒有時鐘偏差'}</div>` : ''}
+      ${list.length ? `<div class="ctbl">${list.map(c => `<div class="crow"><b>${esc(c['攝影機編號'])}</b><span class="full">${esc(c['站名／點位'])}</span><span class="mono">${esc(c['電路編號'])}</span><span class="drift">${c['狀態'] !== '正常' ? esc(c['狀態']) + '　' : ''}${+c['時鐘偏差（秒）'] ? '時鐘' + driftText(c['時鐘偏差（秒）'], true) + '，自動調整' : ''}</span></div>`).join('')}</div>` : ''}
+    </div>
+    ${M.err ? `<div class="confirm">${esc(M.err)}</div>` : ''}
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="M.step='form';M.err='';renderMain()" ${M.busy ? 'disabled' : ''}><i class="ti ti-arrow-left"></i>返回修改</button><button class="btn pri" onclick="msSubmit()" ${M.busy ? 'disabled' : ''}><i class="ti ti-send"></i>${M.busy ? '送出中…' : '確認送出'}</button></div>`;
+}
+async function msSubmit() {
+  if (M.busy) return;
+  M.busy = true; M.err = ''; renderMain();
+  try {
+    M.done = await api('createRequest', { project: M.project, type: M.type, date: M.date, time: M.time, all: M.all, cameras: M.all ? [] : M.picked });
+    M.step = 'done';
+  } catch (e) { M.err = e.msg || '送出失敗'; }
+  M.busy = false; renderMain(); window.scrollTo(0, 0);
+}
+function msDoneHtml() {
+  const d = M.done || {};
+  return `<div class="center" style="min-height:50vh">
+      <div class="okic"><i class="ti ti-check"></i></div>
+      <h2 class="title">已收到申請</h2>
+      <div class="sub">申請編號 <b class="mono" style="color:var(--ink)">${esc(d.id)}</b>　${M.type}　${d.count} 支</div>
+      <div class="sub">公司電腦會依序處理，可以到「我的申請紀錄」看進度與結果</div>
+      <div class="row" style="margin-top:10px;justify-content:center"><button class="btn" onclick="M.step='form';M.picked=[];M.q='';M.all=false;renderMain()"><i class="ti ti-plus"></i>再申請一筆</button><button class="btn pri" data-id="${esc(d.id)}" onclick="R.open=this.dataset.id;go('records',false,true)"><i class="ti ti-history"></i>看這筆結果</button></div></div>`;
+}
+
+// ============================================================
+// 我的申請紀錄＋結果頁
+// ============================================================
+const R = { list: null, open: '', req: null, marks: {}, confirm: false, busy: false, thumbs: {}, timer: null };
+async function openRecords() {
+  clearTimeout(R.timer);
+  if (R.open) return loadReq(R.open);
+  R.list = null; renderMain();
+  try { R.list = await api('listRequests'); } catch (e) { R.list = { error: e.msg || '讀取失敗' }; }
+  if (S.view === 'records') renderMain();
+}
+async function loadReq(id, quiet) {
+  R.open = id;
+  if (!quiet) { R.req = null; R.marks = {}; R.confirm = false; renderMain(); }
+  try { R.req = await api('getRequest', { id }); } catch (e) { R.req = { error: e.msg || '讀取失敗' }; }
+  if (S.view !== 'records' || R.open !== id) return;
+  quiet ? keepY() : renderMain();
+  loadThumbs();
+  clearTimeout(R.timer);
+  if (R.req && R.req.pending) R.timer = setTimeout(() => { if (S.view === 'records' && R.open === id) loadReq(id, true); }, 15000);
+}
+async function loadThumbs() {
+  const r = R.req; if (!r || !r.items) return;
+  const need = r.items.filter(i => i.hasThumb && !R.thumbs[r.id + '|' + i.no + '|' + i.redo]).map(i => i.no);
+  for (let k = 0; k < need.length; k += 24) {
+    let got;
+    try { got = await api('getThumbs', { id: r.id, nos: need.slice(k, k + 24) }); } catch (e) { return; }
+    if (R.req !== r) return;
+    need.slice(k, k + 24).filter(no => !got[no]).forEach(no => {   // 超過 30 天的縮圖已清掉，原檔在 NAS
+      const it = r.items.find(i => i.no === no);
+      R.thumbs[r.id + '|' + no + '|' + (it ? it.redo : 0)] = 'expired';
+      const el = document.getElementById('th_' + no);
+      if (el) el.outerHTML = `<div class="ph black" id="th_${esc(no)}"><i class="ti ti-photo-off"></i><span>縮圖已過期，原檔在 NAS</span></div>`;
+    });
+    Object.keys(got).forEach(no => {
+      const it = r.items.find(i => i.no === no);
+      const key = r.id + '|' + no + '|' + (it ? it.redo : 0);
+      R.thumbs[key] = 'data:image/jpeg;base64,' + got[no];
+      const el = document.getElementById('th_' + no);
+      if (el) el.outerHTML = `<img id="th_${esc(no)}" src="${R.thumbs[key]}" alt="${esc(no)}">`;
+    });
+  }
+}
+function backToList() { clearTimeout(R.timer); R.open = ''; R.req = null; R.marks = {}; R.confirm = false; openRecords(); }
+
+function stateChip(r) {
+  if (r.state === '完成') return `<span class="st st-正常">完成</span>${r.fail ? ` <span class="st st-離線">失敗 ${r.fail}</span>` : ''}`;
+  if (r.state === '處理中') return `<span class="st st-拆除未退租">處理中 ${r.n - r.pending}/${r.n}</span>`;
+  return `<span class="st st-已退租">排隊中</span>`;
+}
+function recHtml() {
+  if (R.open) return resHtml();
+  const l = R.list;
+  const head = `<div class="row"><h2 class="title">我的申請紀錄</h2><span class="sub">最近 50 筆</span><button class="btn" style="margin-left:auto" onclick="openRecords()"><i class="ti ti-refresh"></i>重新整理</button></div>`;
+  if (!l) return head + `<div class="empty">載入中…</div>`;
+  if (l.error) return head + `<div class="empty">${esc(l.error)}</div>`;
+  if (!l.length) return head + `<div class="empty">還沒有申請紀錄<div style="margin-top:10px"><button class="btn pri" onclick="go('milestone')"><i class="ti ti-camera"></i>去申請</button></div></div>`;
+  return head + `<div class="tbl rq">${l.map(r => `<div class="tr" data-id="${esc(r.id)}" onclick="loadReq(this.dataset.id)">
+      <span><b class="mono">${esc(r.id)}</b><div class="sub">${esc(r.at.slice(5, 16))} 申請</div></span>
+      <span class="full"><b>${esc(r.type)}</b>　${esc(r.project)}　${r.n} 支<div class="sub">${esc(r.when)}</div></span>
+      <span>${stateChip(r)}</span>
+      <i class="ti ti-chevron-right" style="color:#9AA4B2;justify-self:end"></i></div>`).join('')}</div>`;
+}
+function resHtml() {
+  const back = `<div class="row"><button class="btn ghost" style="padding-left:0" onclick="backToList()"><i class="ti ti-arrow-left"></i>我的申請紀錄</button></div>`;
+  const r = R.req;
+  if (!r) return back + `<div class="empty">載入中…</div>`;
+  if (r.error) return back + `<div class="empty">${esc(r.error)}</div>`;
+  const marked = Object.keys(R.marks);
+  const nas = '★Taifo-pmo-tools★\\' + r.nasDir + '\\';
+  const busy = r.pending > 0;
+  return back + `
+    <div class="row"><h2 class="title">${esc(r.type)}結果</h2><span class="sub"><b class="mono" style="color:var(--ink)">${esc(r.id)}</b>　${esc(r.project)}　要求時間 ${esc(r.when)}</span></div>
+    <div class="sumrow"><div class="sum"><b>${r.ok}</b><span>成功</span></div><div class="sum bad"><b>${r.fail}</b><span>查無影像／失敗</span></div><div class="sum"><b>${r.n}</b><span>總數</span></div>
+      <div class="nas"><div class="sub">存放位置</div><div class="code">${esc(nas)}</div><button class="btn" style="min-height:32px;padding:4px 10px" data-p="${esc(nas)}" onclick="copyText(this.dataset.p)"><i class="ti ti-copy"></i>複製</button></div></div>
+    ${busy ? `<div class="hint" style="margin-top:12px"><i class="ti ti-loader-2"></i>公司電腦處理中，還剩 ${r.pending} 支；這頁每 15 秒自動更新</div>`
+      : `<div class="hint" style="margin-top:12px"><i class="ti ti-info-circle"></i>請核對每張畫面左上角的時間。時間不對的，勾「時間不對」並填畫面上顯示的時間，再按下方的重拍按鈕。</div>`}
+    <div class="grid">${r.items.map(i => shotHtml(r, i, busy)).join('')}</div>
+    ${busy ? '' : R.confirm ? `<div class="bar"><div class="sub">重拍 ${marked.map(esc).join('、')}，並把時鐘偏差記到攝影機主檔，確定嗎？</div><span class="row"><button class="btn" onclick="R.confirm=false;keepY()" ${R.busy ? 'disabled' : ''}>取消</button><button class="btn pri" onclick="doReshoot()" ${R.busy ? 'disabled' : ''}><i class="ti ti-camera-rotate"></i>${R.busy ? '送出中…' : '確定重拍'}</button></span></div>`
+      : `<div class="bar"><div class="sub">${marked.length ? `已選 ${marked.length} 支：${marked.map(esc).join('、')}` : '沒有勾選要重拍的攝影機'}</div><button class="btn pri" ${marked.length ? '' : 'disabled'} onclick="R.confirm=true;keepY()"><i class="ti ti-camera-rotate"></i>只重拍選取的 ${marked.length} 支</button></div>`}`;
+}
+function shotHtml(r, i, busy) {
+  const key = r.id + '|' + i.no + '|' + i.redo, m = R.marks[i.no];
+  const pending = i.result === '排隊中' || i.result === '處理中';
+  let pic;
+  if (pending) pic = `<div class="ph wait"><i class="ti ti-hourglass"></i><span>${esc(i.result)}</span></div>`;
+  else if (R.thumbs[key] === 'expired') pic = `<div class="ph black" id="th_${esc(i.no)}"><i class="ti ti-photo-off"></i><span>縮圖已過期，原檔在 NAS</span></div>`;
+  else if (R.thumbs[key]) pic = `<img id="th_${esc(i.no)}" src="${R.thumbs[key]}" alt="${esc(i.no)}">`;
+  else if (i.hasThumb) pic = `<div class="ph" id="th_${esc(i.no)}"><span class="sub">載入中…</span></div>`;
+  else pic = `<div class="ph black"><i class="ti ti-video-off"></i><span>${esc(i.result || '無畫面')}</span></div>`;
+  const tag = i.result === '成功' ? (i.redo ? '<span class="st st-正常">已重拍</span>' : '') : pending ? '' : `<span class="st st-離線">${esc(i.result)}</span>`;
+  let foot;
+  if (pending) foot = `<div class="sub fx">要求 ${esc(i.requested.slice(11, 16))}${i.drift ? `，時鐘${driftText(i.drift, true)}已調整` : ''}</div>`;
+  else if (i.result !== '成功') foot = `<div class="sub fx">${esc(i.msg || '這段時間沒有錄影畫面，已放黑色替代圖')}</div>
+      <label class="chk" style="padding:0 10px;min-height:36px"><input type="checkbox" data-no="${esc(i.no)}" ${m ? 'checked' : ''} ${busy ? 'disabled' : ''} onchange="markShot(this.dataset.no,this.checked)">重拍這支</label>
+      ${m ? `<div class="mk-in"><label>畫面上顯示</label><input type="time" value="${m.t}" data-no="${esc(i.no)}" onchange="R.marks[this.dataset.no].t=this.value;keepY()"><span class="drift">${shotDrift(i, m.t)}</span></div>` : ''}`;
+  else foot = `${i.redo ? `<div class="sub fx">舊檔已改名加「_舊」保留</div>` : ''}
+      <label class="chk" style="padding:0 10px;min-height:36px"><input type="checkbox" data-no="${esc(i.no)}" ${m ? 'checked' : ''} ${busy ? 'disabled' : ''} onchange="markShot(this.dataset.no,this.checked)">時間不對</label>
+      ${m ? `<div class="mk-in"><label>畫面上顯示</label><input type="time" value="${m.t}" data-no="${esc(i.no)}" onchange="R.marks[this.dataset.no].t=this.value;keepY()"><span class="drift">${shotDrift(i, m.t)}</span></div>` : ''}`;
+  return `<div class="shot ${m ? 'mk' : ''}">${pic}
+    <div class="si"><b>${esc(i.no)}</b><span class="full">${esc(i.name)}</span>${tag}</div>${foot}</div>`;
+}
+function markShot(no, on) {
+  const i = R.req.items.find(x => x.no === no);
+  if (on) R.marks[no] = { t: i.requested.slice(11, 16) }; else delete R.marks[no];
+  R.confirm = false; keepY();
+}
+function shotDrift(i, t) {
+  if (!/^\d{2}:\d{2}$/.test(t || '')) return '請填時間';
+  const [h, m] = t.split(':').map(Number), rq = i.requested.slice(11, 16).split(':').map(Number);
+  let d = (h * 60 + m) - (rq[0] * 60 + rq[1]);
+  if (d > 720) d -= 1440; if (d < -720) d += 1440;
+  return d ? `時鐘${d > 0 ? '快' : '慢'} ${Math.abs(d)} 分，重拍會自動調整` : '跟要求時間一樣，會用目前設定重拍';
+}
+async function doReshoot() {
+  if (R.busy) return;
+  const items = Object.keys(R.marks).map(no => ({ no, shown: R.marks[no].t }));
+  if (items.some(x => !/^\d{2}:\d{2}$/.test(x.shown))) { toast('請填畫面上顯示的時間'); return; }
+  R.busy = true; keepY();
+  try {
+    await api('reshoot', { id: R.req.id, items });
+    toast('已送出重拍 ' + items.length + ' 支');
+    Object.keys(CAMS).forEach(k => delete CAMS[k]);   // 時鐘偏差已更新，下次重新讀取
+    R.marks = {}; R.confirm = false; R.busy = false;
+    loadReq(R.req.id);
+  } catch (e) { R.busy = false; toast(e.msg || '重拍送出失敗', 4000); keepY(); }
+}
+function copyText(t) {
+  try { navigator.clipboard.writeText(t).then(() => toast('已複製'), () => toast('請手動選取複製')); } catch (e) { toast('請手動選取複製'); }
+}
+
+// ============================================================
+// 連線設定（只有管理者）
+// ============================================================
+const C = { data: null, errs: {}, busy: '' };
+async function openConn() {
+  C.data = null; renderMain();
+  try { C.data = await api('connList'); } catch (e) { C.data = { error: e.msg || '讀取失敗' }; }
+  if (S.view === 'conn') renderMain();
+}
+function seenText(s) {
+  if (!s) return { t: '還沒有連線過', bad: true };
+  const d = new Date(s.replace(/\//g, '-').replace(' ', 'T') + '+08:00'), min = (Date.now() - d) / 60000;
+  return { t: s + (min < 2 ? '（運作中）' : '（已 ' + (min < 120 ? Math.round(min) + ' 分鐘' : Math.round(min / 60) + ' 小時') + '沒有連線）'), bad: min >= 2 };
+}
+function connHtml() {
+  const d = C.data;
+  const head = `<div class="row"><h2 class="title">連線設定</h2><span class="sub">只有管理者看得到；帳密存在後台，只能寫入、不會顯示</span></div>`;
+  if (!d) return head + `<div class="empty">載入中…</div>`;
+  if (d.error) return head + `<div class="empty">${esc(d.error)}</div>`;
+  const seen = seenText(d.workerSeen);
+  return head + `
+    <div class="sec"><div class="sec-t"><i class="ti ti-device-desktop" style="color:var(--deep)"></i>公司電腦主機</div>
+      <div class="kv" style="margin-top:0"><span>最後連線</span><span class="${seen.bad ? 'drift' : ''}" style="${seen.bad ? 'font-size:15px' : ''}">${esc(seen.t)}</span>
+        <span>主機版本</span><span>${esc(d.workerVersion || '—')}</span>
+        <span>主機金鑰</span><span class="row" style="flex-wrap:nowrap"><span class="code" style="padding:4px 8px">${esc(d.workerKey)}</span><button class="btn" style="min-height:32px;padding:4px 10px" data-p="${esc(d.workerKey)}" onclick="copyText(this.dataset.p)"><i class="ti ti-copy"></i>複製</button></span></div>
+      <div class="hint"><i class="ti ti-info-circle"></i>安裝主機時會問這組金鑰。主機每 20 秒連一次，超過 2 分鐘沒連線表示主機沒在跑。</div>
+    </div>
+    ${d.projects.map((p, k) => {
+      const e = C.errs[p.name] || {};
+      return `<div class="sec"><div class="sec-t">${esc(p.name)}<span class="st ${p.status === '啟用' ? 'st-正常' : 'st-拆除未退租'}" style="margin-left:4px">${esc(p.status)}</span></div>
+        <div class="form" style="margin-top:0">
+          <div class="f full ${e.server ? 'err' : ''}"><label>Milestone 伺服器 <b>*</b></label><input type="text" id="cs${k}" value="${esc(p.server)}" placeholder="例如 mnvr2.nvr.taifo.com.tw">${e.server ? `<span class="em">${esc(e.server)}</span>` : ''}</div>
+          <div class="f ${e.user ? 'err' : ''}"><label>帳號</label><input type="text" id="cu${k}" autocomplete="off" placeholder="${p.hasCred ? '已設定，要換才填' : '請輸入'}">${e.user ? `<span class="em">${esc(e.user)}</span>` : ''}</div>
+          <div class="f ${e.pass ? 'err' : ''}"><label>密碼</label><input type="password" id="cp${k}" autocomplete="new-password" placeholder="${p.hasCred ? '已設定，要換才填' : '請輸入'}">${e.pass ? `<span class="em">${esc(e.pass)}</span>` : ''}</div>
+        </div>
+        <div class="row" style="margin-top:12px"><span class="sub">${p.hasCred ? `帳密 ${esc(p.credAt)} 由 ${esc(p.credBy)} 設定` : '尚未設定帳密，PMO 還不能申請這個機關'}</span>
+          <button class="btn pri" style="margin-left:auto" data-k="${k}" onclick="saveConn(+this.dataset.k)" ${C.busy === p.name ? 'disabled' : ''}><i class="ti ti-device-floppy"></i>${C.busy === p.name ? '儲存中…' : '儲存'}</button></div>
+      </div>`;
+    }).join('')}`;
+}
+async function saveConn(k) {
+  const p = C.data.projects[k];
+  const v = id => (document.getElementById(id + k) || {}).value || '';
+  const body = { project: p.name, server: v('cs').trim(), user: v('cu').trim(), pass: v('cp') };
+  C.errs[p.name] = {};
+  if (!body.server) C.errs[p.name].server = '請填 Milestone 伺服器';
+  if (!!body.user !== !!body.pass) C.errs[p.name][body.user ? 'pass' : 'user'] = '帳號和密碼要一起填';
+  if (Object.keys(C.errs[p.name]).length) { keepY(); return; }
+  C.busy = p.name; keepY();
+  try {
+    const r = await api('connSave', body);
+    Object.assign(p, r); if (body.user) { p.credAt = '剛剛'; p.credBy = S.me.name; }
+    const mp = S.me.projects.find(x => x.name === p.name); if (mp) mp.status = r.status;
+    toast('已儲存「' + p.name + '」');
+  } catch (e) {
+    (e.errors || []).forEach(x => C.errs[p.name][x.field] = x.msg);
+    toast(e.msg || '儲存失敗', 4000);
+  }
+  C.busy = ''; keepY();
+}
 
 boot();
 </script>
