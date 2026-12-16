@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.2.2（2026-12-16）層次配色：選單白底卡片＋左條、機關下拉白底灰框、選中篩選深藍實心、選中列極淡藍＋左條、展開詳情近白＋淡左條、主按鈕白底藍框
+  版本：v0.2.4（2026-12-16）分享連結時顯示 Taifo Logo＋「PMO 工具」預覽卡（og.png）、分頁小圖示（icon.png）；版面加寬到 1200px；三個機關共用同一組欄寬（編號欄 140px）；編號與站名／點位完整顯示、過長自動換行，不再出現「…」
+  v0.2.3（2026-12-16）左上角換成 Taifo 橫式 Logo（內嵌，不用另外上傳圖檔）
+  v0.2.2（2026-12-16）層次配色：選單白底卡片＋左條、機關下拉白底灰框、選中篩選深藍實心、選中列極淡藍＋左條、展開詳情近白＋淡左條、主按鈕白底藍框
         v0.2.1（2026-12-16）主色改用 B（官網藍），橘色只留標題列細線
         v0.2.0（2026-12-16）機關改下拉選單；版面加重（字色加深、框線、標題列橘色細線、選中左側色條）；主色改用公司代表色，可選 A／B 兩套
         v0.1.1（2026-12-16）填入後台網址 API_URL
@@ -14,16 +16,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PMO 工具</title>
+<!-- 分享預覽（LINE／瀏覽器分頁）：og.png、icon.png、apple-touch-icon.png 要跟 index.html 放在公開 repo 同一層 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="台灣智慧光網 PMO 工具">
+<meta property="og:title" content="PMO 工具">
+<meta property="og:description" content="台灣智慧光網股份有限公司">
+<meta property="og:image" content="https://taifo-bot.github.io/taifo-pmo-web/og.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:url" content="https://taifo-bot.github.io/taifo-pmo-web/">
+<meta name="description" content="台灣智慧光網股份有限公司">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 // ============================================================
 // 【設定區】部署時只需要改這裡
 // ============================================================
+const TAIFO_LOGO = 'data:image/png;base64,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';
 const CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbw8wT7BaEvSwlqDGe97AfLum3aKj_bbITYxcKTvl7FvmgvXl4QO6VccyReddCfrexSG/exec',   // Apps Script 網頁應用程式網址（…/exec）
   LIFF_ID: '',   // LIFF ID（在 LINE Developers 建立 LIFF 後取得）
-  LOGO_URL: '',  // 左上角 Logo 圖片網址；空白時顯示「PMO」字樣
+  LOGO_URL: TAIFO_LOGO,  // 左上角 Logo；可改成圖片網址，空白 '' 時顯示「PMO」字樣
   // 配色：'A' ＝ 愛馬仕橘點綴（公司代表色）；'B' ＝ 台北光纖官網藍＋橘色細線。改這一個字母就能切換
   THEME_NAME: 'B',
   THEMES: {
@@ -31,17 +46,20 @@ const CONFIG = {
     B: { main: '#1F7BAA', tint: '#EEF6FB', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.2.2（2026-12-16）';
+const APP_VERSION = 'v0.2.4（2026-12-16）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-.app{max-width:1000px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column;border-left:1px solid var(--hair);border-right:1px solid var(--hair)}
+.app{max-width:1200px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column;border-left:1px solid var(--hair);border-right:1px solid var(--hair)}
 .hd{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:3px solid var(--accent);background:#fff;position:sticky;top:0;z-index:5}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--tint);border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--deep);flex:none;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain}
+.logo.wide{width:auto;height:30px;border-radius:0;background:none;border:0;padding-right:14px;margin-right:2px;border-right:1px solid var(--hair)}
+.logo.wide img{width:auto;height:30px}
+@media(max-width:760px){.logo.wide,.logo.wide img{height:19px}.logo.wide{padding-right:9px;margin-right:0}.hd .hello{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd .sub{font-size:12px;white-space:nowrap}.test-badge{white-space:nowrap;flex:none}}
 .hello{font-size:18px;font-weight:700}
 .sub{font-size:13px;color:var(--muted)}
 .test-badge{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:12px;background:#F5EEDF;color:#7A5A22}
@@ -78,7 +96,7 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .st{font-size:12px;padding:2px 9px;border-radius:10px;white-space:nowrap;display:inline-block;font-weight:700}
 .st-正常{background:#E3F0E8;color:#2F6B4A}.st-離線{background:#F8E5E6;color:#8E3238}.st-拆除未退租{background:#F5EEDF;color:#7A5A22}.st-已退租{background:#EEF0F3;color:#5B6B80}
 .tbl{border:1px solid var(--hair);border-radius:10px;overflow:hidden;margin-top:12px}
-.tr{display:grid;grid-template-columns:78px minmax(0,1fr) 118px 96px 92px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--hair2);cursor:pointer}
+.tr{display:grid;grid-template-columns:140px minmax(0,1fr) 128px 104px 100px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--hair2);cursor:pointer}
 .tr:first-child{border-top:none}
 .tr,.card{scroll-margin-top:80px}
 .tr:hover{background:#FAFBFC}
@@ -86,6 +104,7 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .tr.th{font-size:13px;color:var(--muted);font-weight:700;cursor:default;background:#F1F3F6}
 .tr .no{font-weight:700}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.full{min-width:0;overflow-wrap:anywhere;line-height:1.45}
 .mono{font-variant-numeric:tabular-nums;color:var(--ink2)}
 .drift{font-size:12px;color:#8A3F43}
 .cards{margin-top:10px}
@@ -283,7 +302,7 @@ function render() {
   ];
   document.getElementById('app').innerHTML = `
     <header class="hd">
-      <div class="logo">${logo}</div>
+      <div class="logo ${CONFIG.LOGO_URL ? 'wide' : ''}">${logo}</div>
       <div style="min-width:0"><div class="hello">${esc(name)} ${greet()}</div><div class="sub">請選擇要做的選單</div></div>
       ${S.me && S.me.test ? '<span class="test-badge">測試模式</span>' : ''}
     </header>
@@ -387,7 +406,7 @@ function listHtml() {
     h += `<div class="cards">` + rows.map(c => {
       const no = c['攝影機編號'], sel = S.sel === no;
       return `<div class="card ${sel ? 'sel' : ''}" data-no="${esc(no)}" onclick="pick(this.dataset.no)">
-          <div class="row" style="flex-wrap:nowrap"><b>${esc(no)}</b><span class="ell">${esc(c['站名／點位'])}</span><span style="margin-left:auto" class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span></div>
+          <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><b style="flex:none">${esc(no)}</b><span class="full">${esc(c['站名／點位'])}</span><span style="margin-left:auto;flex:none" class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span></div>
           <div class="sub mono" style="margin-top:2px">${esc(c['電路編號'])}${c['留存基準畫面'] === '是' ? '　<i class="ti ti-photo"></i>' : ''}${driftText(c['時鐘偏差（秒）'], true) ? '　<span class="drift">' + driftText(c['時鐘偏差（秒）'], true) + '</span>' : ''}</div>
         </div>${sel ? detailHtml(c) : ''}`;
     }).join('') + `</div>`;
@@ -396,7 +415,7 @@ function listHtml() {
       rows.map(c => {
         const no = c['攝影機編號'], sel = S.sel === no;
         return `<div class="tr ${sel ? 'sel' : ''}" data-no="${esc(no)}" onclick="pick(this.dataset.no)">
-            <span class="no ell">${esc(no)}</span><span class="ell" title="${esc(c['站名／點位'])}">${esc(c['站名／點位'])}</span>
+            <span class="no full">${esc(no)}</span><span class="full">${esc(c['站名／點位'])}</span>
             <span class="mono">${esc(c['電路編號'])}</span><span><span class="st st-${esc(c['狀態'])}">${esc(c['狀態'])}</span></span>
             <span>${c['留存基準畫面'] === '是' ? '<i class="ti ti-photo" style="color:var(--deep)"></i> ' : ''}<span class="drift">${driftText(c['時鐘偏差（秒）'], true)}</span></span>
           </div>${sel ? detailHtml(c) : ''}`;
