@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.2.1（2026-12-16）主色改用 B（官網藍），橘色只留標題列細線
+  版本：v0.2.2（2026-12-16）層次配色：選單白底卡片＋左條、機關下拉白底灰框、選中篩選深藍實心、選中列極淡藍＋左條、展開詳情近白＋淡左條、主按鈕白底藍框
+        v0.2.1（2026-12-16）主色改用 B（官網藍），橘色只留標題列細線
         v0.2.0（2026-12-16）機關改下拉選單；版面加重（字色加深、框線、標題列橘色細線、選中左側色條）；主色改用公司代表色，可選 A／B 兩套
         v0.1.1（2026-12-16）填入後台網址 API_URL
         v0.1.0（2026-12-16）
@@ -27,10 +28,10 @@ const CONFIG = {
   THEME_NAME: 'B',
   THEMES: {
     A: { main: '#E8722A', tint: '#FCEEE3', line: '#F2C7A6', deep: '#A9501A', accent: '#E8722A' },
-    B: { main: '#1F7BAA', tint: '#E5F1F8', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
+    B: { main: '#1F7BAA', tint: '#EEF6FB', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.2.1（2026-12-16）';
+const APP_VERSION = 'v0.2.2（2026-12-16）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
@@ -49,7 +50,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:14px;user-select:none}
 .nav i{font-size:18px}
 .nav:hover{background:#F7F8FB}
-.nav.on{background:var(--tint);color:var(--deep);font-weight:700;box-shadow:inset 3px 0 0 var(--main)}
+.nav.on{background:#fff;color:var(--deep);font-weight:700;box-shadow:inset 3px 0 0 var(--main),0 0 0 1px var(--hair)}
 .nav.off{color:#A3ACB8;cursor:default}
 .nav.off:hover{background:none}
 .side .ver{margin-top:auto;padding:10px 12px 0;font-size:12px;color:#9AA4B2}
@@ -60,16 +61,17 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid #D6DAE0;background:#fff;color:var(--ink2);min-height:38px;white-space:nowrap}
 .btn i{font-size:17px}
-.btn.pri{background:var(--tint);border-color:var(--line);color:var(--deep)}
+.btn.pri{background:#fff;border:1.5px solid var(--main);color:var(--deep)}
 .btn.danger{background:#F6E9EA;border-color:#E6C9CB;color:#8A3F43}
 .btn.ghost{border-color:transparent;background:none;color:var(--muted);font-weight:400}
 .btn:disabled{opacity:.55;cursor:default}
 .pill{font-size:13px;padding:4px 12px;border-radius:16px;border:1px solid #CBD2DB;cursor:pointer;white-space:nowrap;background:#fff;user-select:none}
-.pill.on{background:var(--tint);border-color:var(--line);color:var(--deep);font-weight:700}
+.pill.on{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:700}
 .pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .proj{display:flex;align-items:center;gap:10px;margin-top:14px}
 .proj label{font-size:13px;color:var(--muted);font-weight:700;flex:none}
-.proj select{flex:1;max-width:360px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:15px;font-weight:700;color:var(--deep);background:var(--tint);outline:none;cursor:pointer}
+.proj select:focus{border-color:var(--main)}
+.proj select{flex:1;max-width:360px;height:40px;border:1px solid #CBD2DB;border-radius:8px;padding:0 12px;font-size:15px;font-weight:700;color:var(--ink);background:#fff;outline:none;cursor:pointer}
 .srch{display:flex;align-items:center;gap:8px;border:1px solid #CBD2DB;border-radius:8px;padding:0 12px;height:40px;background:#fff}
 .srch i{color:#9AA4B2;font-size:18px}
 .srch input{border:none;outline:none;flex:1;font-size:15px;background:transparent;min-width:0}
@@ -89,8 +91,9 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .cards{margin-top:10px}
 .card{border:1px solid var(--hair);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;background:#fff}
 .card.sel{border-color:var(--line);background:var(--tint);box-shadow:inset 3px 0 0 var(--main)}
+.cards .panel{box-shadow:inset 3px 0 0 var(--line);background:#FBFCFD}
 .panel{border:1px solid var(--hair);border-radius:12px;padding:16px;background:#fff}
-.tbl .panel{border:none;border-top:1px solid var(--hair2);border-radius:0;background:#FBFCFD}
+.tbl .panel{border:none;border-top:1px solid var(--hair2);border-radius:0;background:#FBFCFD;box-shadow:inset 3px 0 0 var(--line)}
 .cards .panel{margin-top:6px}
 .kv{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px 12px;margin-top:12px}
 .kv>span:nth-child(odd){font-size:13px;color:var(--muted);padding-top:2px}
