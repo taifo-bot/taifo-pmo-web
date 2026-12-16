@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.2.0（2026-12-16）機關改下拉選單；版面加重（字色加深、框線、標題列橘色細線、選中左側色條）；主色改用公司代表色，可選 A／B 兩套
+  版本：v0.2.1（2026-12-16）主色改用 B（官網藍），橘色只留標題列細線
+        v0.2.0（2026-12-16）機關改下拉選單；版面加重（字色加深、框線、標題列橘色細線、選中左側色條）；主色改用公司代表色，可選 A／B 兩套
         v0.1.1（2026-12-16）填入後台網址 API_URL
         v0.1.0（2026-12-16）
   本版範圍：首頁＋攝影機主檔（查詢／新增／更正／刪除／下載 Excel／修改紀錄／時鐘偏差歸零）
@@ -23,13 +24,13 @@ const CONFIG = {
   LIFF_ID: '',   // LIFF ID（在 LINE Developers 建立 LIFF 後取得）
   LOGO_URL: '',  // 左上角 Logo 圖片網址；空白時顯示「PMO」字樣
   // 配色：'A' ＝ 愛馬仕橘點綴（公司代表色）；'B' ＝ 台北光纖官網藍＋橘色細線。改這一個字母就能切換
-  THEME_NAME: 'A',
+  THEME_NAME: 'B',
   THEMES: {
     A: { main: '#E8722A', tint: '#FCEEE3', line: '#F2C7A6', deep: '#A9501A', accent: '#E8722A' },
     B: { main: '#1F7BAA', tint: '#E5F1F8', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.2.0（2026-12-16）';
+const APP_VERSION = 'v0.2.1（2026-12-16）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
