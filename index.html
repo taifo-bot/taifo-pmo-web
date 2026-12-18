@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.3.0（2026-12-16）Milestone 截圖申請（單筆、全部攝影機）、我的申請紀錄、結果頁（縮圖、標記時間不對只重拍選取的攝影機）、連線設定頁（只有管理者）；需搭配 Apps Script v0.2.0
+  版本：v0.4.0（2026-12-18）攝影機明細加「基準畫面」：從 Milestone 截取（現在／指定時間）、上傳照片、新舊對照、更新原因、歷史版本；縮圖讀不出來改顯示提示；需搭配 Apps Script v0.3.0、主機 v0.1.6
+  v0.3.0（2026-12-16）Milestone 截圖申請（單筆、全部攝影機）、我的申請紀錄、結果頁（縮圖、標記時間不對只重拍選取的攝影機）、連線設定頁（只有管理者）；需搭配 Apps Script v0.2.0
   v0.2.4（2026-12-16）分享連結時顯示 Taifo Logo＋「PMO 工具」預覽卡（og.png）、分頁小圖示（icon.png）；版面加寬到 1200px；三個機關共用同一組欄寬（編號欄 140px）；編號與站名／點位完整顯示、過長自動換行，不再出現「…」
   v0.2.3（2026-12-16）左上角換成 Taifo 橫式 Logo（內嵌，不用另外上傳圖檔）
   v0.2.2（2026-12-16）層次配色：選單白底卡片＋左條、機關下拉白底灰框、選中篩選深藍實心、選中列極淡藍＋左條、展開詳情近白＋淡左條、主按鈕白底藍框
@@ -47,7 +48,7 @@ const CONFIG = {
     B: { main: '#1F7BAA', tint: '#EEF6FB', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.3.0（2026-12-16）';
+const APP_VERSION = 'v0.4.0（2026-12-18）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
@@ -232,6 +233,33 @@ h2.title{font-size:18px;font-weight:700;margin:0}
   .mrow .mno{min-width:0}
   .seg{display:flex}.seg>span{flex:1;justify-content:center;padding:8px 6px}.seg .soon{font-size:11px;padding:1px 6px}.seg .xl{display:none}
 }
+
+/* ===== v0.4.0 基準畫面 ===== */
+.bl{margin-top:14px;border:1px solid var(--hair);border-radius:12px;padding:14px 16px;background:#fff}
+.bl-row{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
+.bl-fig{margin:0;border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:#fff}
+.bl-fig img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ddd}
+.bl-fig figcaption{display:flex;flex-direction:column;gap:2px;padding:8px 10px;font-size:14px}
+.bl-fig.new{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main)}
+.bl-fig.sm figcaption{font-size:13px}
+.bl-empty{aspect-ratio:16/9;border:1px dashed #C5CCD6;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);background:#F7F9FB}
+.bl-empty i{font-size:28px}
+.bl-empty.sm{aspect-ratio:16/9;border-style:solid;font-size:13px}
+.bl-act{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.bl-act .btn{cursor:pointer}
+.bl-wait{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 10px;color:var(--ink2);background:#F7F9FB;border-radius:10px}
+.bl-wait i{font-size:28px;color:var(--deep)}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.bl-cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bl-hist{margin-top:10px}
+.bl-when{display:flex;flex-direction:column;gap:6px}.bl-when .pill{font-size:14px;padding:5px 14px}
+.bl-dt{display:flex;gap:6px;flex-wrap:wrap}.bl-dt input{border:1px solid #D6DAE0;border-radius:8px;padding:6px 10px;font-size:15px;min-height:40px;font-family:inherit}
+.bl-when .em{color:#8E3238;font-size:13px}
+.bl-hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}
+.bl textarea{border:1px solid #D6DAE0;border-radius:8px;padding:8px 10px;font-size:15px;font-family:inherit;resize:vertical;width:100%}
+.bl .f.err textarea{border-color:#C98A8D}
+@media (max-width:760px){.bl{padding:12px}.bl-row,.bl-cmp{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -523,12 +551,13 @@ function detailHtml(c) {
       <span>電路編號</span><span class="mono">${esc(c['電路編號'])}</span>
       <span>地址</span><span>${esc(c['地址']) || '<span class="sub">—</span>'}</span>
       <span>時鐘偏差</span><span>${esc(driftText(drift))}${c['偏差量測日期'] ? '<span class="sub">　' + esc(c['偏差量測日期']) + ' 量測</span>' : ''}${drift ? ' <button class="btn ghost" style="min-height:0;padding:2px 8px" onclick="resetDrift(this)">歸零</button>' : ''}</span>
-      <span>基準畫面</span><span>${c['留存基準畫面'] === '是' ? '已勾選留存<span class="sub">（擷取功能下一階段開放）</span>' : '<span class="sub">未留存</span>'}</span>
+      ${blSec(c)}
       <span>備註</span><span>${esc(c['備註']) || '<span class="sub">—</span>'}</span>
       <span>最後修改</span><span class="sub" style="color:var(--ink2)">${esc(c['最後修改時間'])}　${esc(c['最後修改人'])}</span>
     </div>
+    ${blHtml(c)}
     <div class="log"><div class="sub" style="margin-bottom:4px"><i class="ti ti-history"></i> 修改紀錄</div>
-      ${logs == null ? '<div class="sub">載入中…</div>' : logs.length ? logs.map(l => `<div class="log-item"><span class="t">${esc(l.time)}</span><span>${esc(l.by)}　${esc(l.action)}${l.field ? '「' + esc(l.field) + '」' : ''}${l.action === '更正' || l.action === '時鐘偏差歸零' ? '：' + esc(l.before) + ' → ' + esc(l.after) : l.action === '新增' ? '：' + esc(l.after) : ''}</span></div>`).join('') : '<div class="sub">尚無紀錄</div>'}
+      ${logs == null ? '<div class="sub">載入中…</div>' : logs.length ? logs.map(l => `<div class="log-item"><span class="t">${esc(l.time)}</span><span>${esc(l.by)}　${esc(l.action)}${l.field ? '「' + esc(l.field) + '」' : ''}${l.action === '更正' || l.action === '時鐘偏差歸零' ? '：' + esc(l.before) + ' → ' + esc(l.after) : (l.action === '新增' || /基準畫面|時間校正/.test(l.action)) ? '：' + esc(l.after) : ''}</span></div>`).join('') : '<div class="sub">尚無紀錄</div>'}
     </div></div>`;
 }
 
@@ -845,7 +874,7 @@ async function loadThumbs() {
       const key = r.id + '|' + no + '|' + (it ? it.redo : 0);
       R.thumbs[key] = 'data:image/jpeg;base64,' + got[no];
       const el = document.getElementById('th_' + no);
-      if (el) el.outerHTML = `<img id="th_${esc(no)}" src="${R.thumbs[key]}" alt="${esc(no)}">`;
+      if (el) el.outerHTML = `<img id="th_${esc(no)}" src="${R.thumbs[key]}" alt="${esc(no)}" onerror="thumbBad(this)">`;
     });
   }
 }
@@ -893,9 +922,10 @@ function shotHtml(r, i, busy) {
   let pic;
   if (pending) pic = `<div class="ph wait"><i class="ti ti-hourglass"></i><span>${esc(i.result)}</span></div>`;
   else if (R.thumbs[key] === 'expired') pic = `<div class="ph black" id="th_${esc(i.no)}"><i class="ti ti-photo-off"></i><span>縮圖已過期，原檔在 NAS</span></div>`;
-  else if (R.thumbs[key]) pic = `<img id="th_${esc(i.no)}" src="${R.thumbs[key]}" alt="${esc(i.no)}">`;
+  else if (R.thumbs[key]) pic = `<img id="th_${esc(i.no)}" src="${R.thumbs[key]}" alt="${esc(i.no)}" onerror="thumbBad(this)">`;
   else if (i.hasThumb) pic = `<div class="ph" id="th_${esc(i.no)}"><span class="sub">載入中…</span></div>`;
-  else pic = `<div class="ph black"><i class="ti ti-video-off"></i><span>${esc(i.result || '無畫面')}</span></div>`;
+  else pic = i.result === '成功' ? `<div class="ph black"><i class="ti ti-photo-off"></i><span>沒有縮圖，原檔在 NAS</span></div>`
+    : `<div class="ph black"><i class="ti ti-video-off"></i><span>${esc(i.result || '無畫面')}</span></div>`;
   const tag = i.result === '成功' ? (i.redo ? '<span class="st st-正常">已重拍</span>' : '') : pending ? '' : `<span class="st st-離線">${esc(i.result)}</span>`;
   let foot;
   if (pending) foot = `<div class="sub fx">要求 ${esc(i.requested.slice(11, 16))}${i.drift ? `，時鐘${driftText(i.drift, true)}已調整` : ''}</div>`;
@@ -996,6 +1026,154 @@ async function saveConn(k) {
     toast(e.msg || '儲存失敗', 4000);
   }
   C.busy = ''; keepY();
+}
+
+function thumbBad(img) { img.outerHTML = '<div class="ph black"><i class="ti ti-photo-off"></i><span>縮圖無法顯示，原檔在 NAS</span></div>'; }
+// ============================================================
+// 基準畫面（v0.4.0）
+// ============================================================
+const BLD = {};   // 各攝影機的基準畫面：{ loading, cur, hist, err }（key：機關|編號）
+const B = { step: '', no: '', job: '', img: '', at: '', how: '', why: '', err: '', hist: false, when: 'now', d: '', t: '', terr: '', file: '', fileName: '', busy: false, timer: null, started: 0 };
+const BIMG = {};  // 歷史圖快取 fileId → dataURL
+function blKey(no) { return S.project + '|' + no; }
+function jpgUrl(b64) { return 'data:image/jpeg;base64,' + b64; }
+
+async function loadBaseline(no) {
+  const k = blKey(no);
+  BLD[k] = { loading: true };
+  try { const r = await api('baselineGet', { project: S.project, camNo: no }); BLD[k] = { cur: r.cur, hist: r.hist || [] }; }
+  catch (e) { BLD[k] = { err: e.msg || '讀取失敗' }; }
+  if (S.sel === no && !S.mode) keepY();
+}
+function blSec(c) {
+  if (c['留存基準畫面'] === '是') return '';
+  return `<span>基準畫面</span><span><span class="sub">未留存（要留存請按「更正」勾選「留存基準畫面」）</span></span>`;
+}
+function blHtml(c) {
+  const no = c['攝影機編號'];
+  if (c['留存基準畫面'] !== '是') return '';
+  let b = BLD[blKey(no)];
+  if (!b) { b = BLD[blKey(no)] = { loading: true }; setTimeout(() => loadBaseline(no), 0); }
+  let body;
+  if (!b || b.loading) body = `<div class="sub">載入中…</div>`;
+  else if (b.err) body = `<div class="sub">${esc(b.err)}　<button class="btn ghost" data-no="${esc(no)}" onclick="loadBaseline(this.dataset.no)">重新載入</button></div>`;
+  else if (B.no === no && B.step === 'shooting') body = `<div class="bl-wait"><i class="ti ti-loader-2 spin"></i><div>公司電腦正在從 Milestone 截取${B.when === 'at' ? ' ' + esc(B.d.replace(/-/g, '/') + ' ' + B.t) + ' ' : '現在'}的畫面…</div><div class="sub">通常 20～40 秒，可以先做別的事</div>
+      <button class="btn ghost" onclick="blCancel()">取消</button></div>`;
+  else if (B.no === no && B.step === 'compare') body = blCompare(no, b);
+  else body = `<div class="bl-row">
+      ${b.cur ? `<figure class="bl-fig">${b.cur.img ? `<img src="${jpgUrl(b.cur.img)}" alt="${esc(no)} 基準畫面">` : `<div class="bl-empty"><i class="ti ti-photo-off"></i><div>圖檔不在 Drive</div></div>`}
+          <figcaption><b>目前基準畫面　第 ${b.cur.ver} 版</b><span class="sub">${esc(b.cur.at.slice(0, 16))}　${esc(b.cur.by)}　${esc(b.cur.how)}</span>${b.cur.shotAt ? `<span class="sub">畫面時間 ${esc(b.cur.shotAt)}</span>` : ''}</figcaption></figure>`
+        : `<div class="bl-empty"><i class="ti ti-photo-off"></i><div>還沒有基準畫面</div></div>`}
+      <div class="bl-act">
+        <div class="bl-when"><span class="sub">截取哪個時間的畫面</span>
+          <div class="pills"><span class="pill ${B.when === 'now' ? 'on' : ''}" onclick="B.when='now';B.terr='';keepY()">現在</span><span class="pill ${B.when === 'at' ? 'on' : ''}" onclick="blPickAt()">指定時間</span></div>
+          ${B.when === 'at' ? `<div class="bl-dt"><input type="date" id="bld" value="${B.d}" max="${todayStr()}" onchange="B.d=this.value;if(B.terr){B.terr='';keepY()}"><input type="time" id="blt" value="${B.t}" onchange="B.t=this.value;if(B.terr){B.terr='';keepY()}"></div>` : ''}
+          ${B.terr && B.no === no ? `<span class="em">${esc(B.terr)}</span>` : ''}
+        </div>
+        <button class="btn pri" data-no="${esc(no)}" onclick="blShoot(this.dataset.no)"><i class="ti ti-camera"></i>${b.cur ? '從 Milestone 截取新的' : '從 Milestone 截取'}</button>
+        <label class="btn"><i class="ti ti-upload"></i>上傳照片<input type="file" accept="image/*" hidden data-no="${esc(no)}" onchange="blUpload(this)"></label>
+        <div class="sub">指定時間會自動扣掉這支攝影機的時鐘偏差；上傳可用現場拍的照片</div>
+      </div></div>
+      ${b.hist.length ? `<div class="bl-hist"><button class="btn ghost" style="padding-left:0" onclick="B.hist=!B.hist;keepY();if(B.hist)blLoadHist()"><i class="ti ti-chevron-${B.hist ? 'down' : 'right'}"></i>歷史版本 ${b.hist.length} 張</button><span class="sub">保留近 1 年，超過 1 年自動刪除；目前使用中的基準畫面不會刪</span>
+        ${B.hist ? `<div class="bl-hgrid">${b.hist.map(h => `<figure class="bl-fig sm">${BIMG[h.fileId] && BIMG[h.fileId] !== 'x' ? `<img src="${BIMG[h.fileId]}" alt="第 ${h.ver} 版">` : `<div class="bl-empty sm">${BIMG[h.fileId] === 'x' ? '圖檔已不在 Drive' : '載入中…'}</div>`}
+            <figcaption><span class="sub">第 ${h.ver} 版　${esc(h.at.slice(0, 16))}　${esc(h.by)}</span><span class="sub">原因：${esc(h.why || '—')}</span></figcaption></figure>`).join('')}</div>` : ''}</div>` : ''}`;
+  return `<div class="bl" onclick="event.stopPropagation()"><div class="sec-t" style="margin-bottom:10px"><i class="ti ti-photo" style="color:var(--deep)"></i>基準畫面</div>${body}</div>`;
+}
+function blCompare(no, b) {
+  const first = !b.cur;
+  return `<div class="bl-cmp">
+      ${first ? '' : `<figure class="bl-fig">${b.cur.img ? `<img src="${jpgUrl(b.cur.img)}" alt="目前基準畫面">` : '<div class="bl-empty">—</div>'}<figcaption><b>目前</b><span class="sub">${esc(b.cur.at.slice(0, 16))}　${esc(b.cur.by)}</span></figcaption></figure>`}
+      <figure class="bl-fig new"><img src="${B.img}" alt="新畫面"><figcaption><b>新的</b><span class="sub">${esc(B.at)}　${esc(B.how)}</span></figcaption></figure>
+    </div>
+    <div class="f ${B.err ? 'err' : ''}" style="margin-top:12px"><label>${first ? '說明（第一次設定，可不填）' : '更新原因 <b>*</b>'}</label>
+      <textarea id="blwhy" rows="2" placeholder="${first ? '例如：第一次留存' : '例如：鏡頭被調整角度、現場加裝設備、畫面被遮擋已排除'}" oninput="B.why=this.value">${esc(B.why)}</textarea>${B.err ? `<span class="em">${esc(B.err)}</span>` : ''}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-no="${esc(no)}" onclick="blSave(this.dataset.no)" ${B.busy ? 'disabled' : ''}><i class="ti ti-check"></i>${B.busy ? '儲存中…' : first ? '設為基準畫面' : '更新基準畫面'}</button><button class="btn ghost" onclick="blCancel()" ${B.busy ? 'disabled' : ''}>取消</button>
+      ${first ? '' : '<span class="sub">舊的會保留在「歷史版本」</span>'}</div>`;
+}
+function blPickAt() {
+  B.when = 'at'; B.terr = '';
+  if (!B.d) { const d = new Date(); d.setDate(d.getDate() - 1); B.d = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); B.t = '10:00'; }
+  keepY();
+}
+function blCancel() { clearTimeout(B.timer); Object.assign(B, { step: '', no: '', job: '', img: '', file: '', why: '', err: '', busy: false }); keepY(); }
+function fmtWall(s) { return String(s || '').slice(0, 16).replace(/-/g, '/'); }
+async function blShoot(no) {
+  B.no = no;
+  if (B.when === 'at') {
+    const dt = new Date(B.d + 'T' + B.t + ':00');
+    if (!B.d || !B.t || isNaN(dt)) { B.terr = '請填日期和時間'; keepY(); return; }
+    if (dt > new Date()) { B.terr = '不能晚於現在'; keepY(); return; }
+  }
+  Object.assign(B, { step: 'shooting', job: '', why: '', err: '', terr: '', file: '', started: Date.now() }); keepY();
+  try {
+    const r = await api('baselineCapture', { project: S.project, camNo: no, when: B.when, date: B.d, time: B.t });
+    B.job = r.id; blPoll(no, r.id);
+  } catch (e) { B.step = ''; B.terr = e.msg || '截取失敗'; keepY(); }
+}
+async function blPoll(no, id) {
+  clearTimeout(B.timer);
+  if (B.job !== id || B.step !== 'shooting') return;
+  let r;
+  try { r = await api('baselineJob', { id }); } catch (e) { r = null; }
+  if (B.job !== id || B.step !== 'shooting') return;
+  if (r && r.state === '成功' && r.img) {
+    Object.assign(B, { step: 'compare', img: jpgUrl(r.img), at: '畫面時間 ' + fmtWall(r.actual), how: '從 Milestone 截取（' + (r.via || '現在') + '）' });
+    if (S.sel === no) keepY(); return;
+  }
+  if (r && ['查無影像', '失敗'].includes(r.state)) { B.step = ''; B.terr = r.msg || '截取失敗'; if (S.sel === no) keepY(); return; }
+  if (Date.now() - B.started > 3 * 60e3) {
+    B.step = ''; B.terr = '等了 3 分鐘公司電腦還沒處理，請到「連線設定」確認主機是否運作中';
+    if (S.sel === no) keepY(); return;
+  }
+  B.timer = setTimeout(() => blPoll(no, id), 4000);
+}
+// 上傳：在瀏覽器先縮成最寬 1280、JPEG，避免手機照片太大
+function blUpload(inp) {
+  const f = inp.files[0], no = inp.dataset.no; inp.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { B.no = no; B.terr = '請選擇照片檔'; keepY(); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const w = Math.min(1280, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(im, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    const data = cv.toDataURL('image/jpeg', 0.85);
+    const d = new Date(f.lastModified || Date.now()), p = n => String(n).padStart(2, '0');
+    Object.assign(B, { step: 'compare', no, job: '', img: data, file: data, fileName: f.name, at: '照片日期 ' + `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, how: '上傳照片（' + f.name + '）', why: '', err: '', terr: '' });
+    keepY();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); B.no = no; B.terr = '這個檔案讀不出來，請換一張照片'; keepY(); };
+  im.src = url;
+}
+async function blSave(no) {
+  const b = BLD[blKey(no)];
+  const why = (document.getElementById('blwhy') || {}).value || B.why || '';
+  B.why = why;
+  if (b && b.cur && !why.trim()) { B.err = '請填更新原因'; keepY(); return; }
+  B.busy = true; B.err = ''; keepY();
+  try {
+    const body = { project: S.project, camNo: no, why: why.trim() };
+    if (B.job) body.jobId = B.job; else { body.image = B.file.split(',')[1]; body.fileName = B.fileName; }
+    const r = await api('baselineSave', body);
+    toast((b && b.cur ? '已更新' : '已設定') + '基準畫面（第 ' + r.ver + ' 版）');
+    Object.assign(B, { step: '', no: '', job: '', img: '', file: '', why: '', err: '', busy: false, hist: false });
+    delete S.logs[no]; loadLog(no); loadBaseline(no);
+  } catch (e) {
+    B.busy = false;
+    (e.errors || []).forEach(x => { if (x.field === 'why') B.err = x.msg; });
+    if (!B.err) toast(e.msg || '儲存失敗', 4000);
+    keepY();
+  }
+}
+async function blLoadHist() {
+  const no = S.sel, b = BLD[blKey(no)]; if (!b || !b.hist) return;
+  for (const h of b.hist) {
+    if (BIMG[h.fileId]) continue;
+    try { BIMG[h.fileId] = jpgUrl((await api('baselineImg', { project: S.project, camNo: no, fileId: h.fileId })).img); }
+    catch (e) { BIMG[h.fileId] = 'x'; }
+    if (S.sel === no && B.hist) keepY();
+  }
 }
 
 boot();
