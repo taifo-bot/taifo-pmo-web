@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   taifo-pmo-tools｜PMO 工具網頁
-  版本：v0.4.0（2026-12-18）攝影機明細加「基準畫面」：從 Milestone 截取（現在／指定時間）、上傳照片、新舊對照、更新原因、歷史版本；縮圖讀不出來改顯示提示；需搭配 Apps Script v0.3.0、主機 v0.1.6
+  版本：v0.4.1（2026-12-18）截圖結果頁可勾選多支一次設為基準畫面（已有基準的列出編號確認後一併更新）；我的申請紀錄可刪除；需搭配 Apps Script v0.3.1、主機 v0.1.7
+  v0.4.0（2026-12-18）攝影機明細加「基準畫面」：從 Milestone 截取（現在／指定時間）、上傳照片、新舊對照、更新原因、歷史版本；縮圖讀不出來改顯示提示；需搭配 Apps Script v0.3.0、主機 v0.1.6
   v0.3.0（2026-12-16）Milestone 截圖申請（單筆、全部攝影機）、我的申請紀錄、結果頁（縮圖、標記時間不對只重拍選取的攝影機）、連線設定頁（只有管理者）；需搭配 Apps Script v0.2.0
   v0.2.4（2026-12-16）分享連結時顯示 Taifo Logo＋「PMO 工具」預覽卡（og.png）、分頁小圖示（icon.png）；版面加寬到 1200px；三個機關共用同一組欄寬（編號欄 140px）；編號與站名／點位完整顯示、過長自動換行，不再出現「…」
   v0.2.3（2026-12-16）左上角換成 Taifo 橫式 Logo（內嵌，不用另外上傳圖檔）
@@ -48,7 +49,7 @@ const CONFIG = {
     B: { main: '#1F7BAA', tint: '#EEF6FB', line: '#B9D8EA', deep: '#165C80', accent: '#E8722A' }
   }
 };
-const APP_VERSION = 'v0.4.0（2026-12-18）';
+const APP_VERSION = 'v0.4.1（2026-12-18）';
 </script>
 <style>
 :root{--main:#E8722A;--tint:#FCEEE3;--line:#F2C7A6;--deep:#A9501A;--accent:#E8722A;--ink:#1A202C;--ink2:#2D3748;--muted:#4A5568;--hair:#D9DEE5;--hair2:#E8EBEF;--bg:#F3F4F6}
@@ -260,6 +261,15 @@ h2.title{font-size:18px;font-weight:700;margin:0}
 .bl .f.err textarea{border-color:#C98A8D}
 @media (max-width:760px){.bl{padding:12px}.bl-row,.bl-cmp{grid-template-columns:1fr}}
 
+.shot.bk{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main)}
+.bar.bconf{align-items:flex-start}
+.bhas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bar textarea{border:1px solid #D6DAE0;border-radius:8px;padding:8px 10px;font-size:15px;font-family:inherit;resize:vertical;width:100%}
+.bar .f.err textarea{border-color:#C98A8D}
+.rq .tr{grid-template-columns:170px minmax(0,1fr) 150px 64px}
+.rq-act{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.btn.ico{min-height:34px;padding:4px 8px;color:var(--muted)}
+@media (max-width:760px){.rq .tr{grid-template-columns:minmax(0,1fr) auto}.rq .tr>span:first-child{grid-column:1}.rq-act{grid-column:2;grid-row:1}.bar.bconf{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -838,7 +848,7 @@ function msDoneHtml() {
 // ============================================================
 // 我的申請紀錄＋結果頁
 // ============================================================
-const R = { list: null, open: '', req: null, marks: {}, confirm: false, busy: false, thumbs: {}, timer: null };
+const R = { list: null, open: '', req: null, marks: {}, confirm: false, busy: false, thumbs: {}, timer: null, bmode: false, bsel: {}, bconfirm: false, bwhy: '', berr: '', bbusy: false, del: '', delBusy: false };
 async function openRecords() {
   clearTimeout(R.timer);
   if (R.open) return loadReq(R.open);
@@ -848,13 +858,13 @@ async function openRecords() {
 }
 async function loadReq(id, quiet) {
   R.open = id;
-  if (!quiet) { R.req = null; R.marks = {}; R.confirm = false; renderMain(); }
+  if (!quiet) { R.req = null; R.marks = {}; R.confirm = false; R.bmode = false; R.bsel = {}; R.bconfirm = false; R.bwhy = ''; R.berr = ''; renderMain(); }
   try { R.req = await api('getRequest', { id }); } catch (e) { R.req = { error: e.msg || '讀取失敗' }; }
   if (S.view !== 'records' || R.open !== id) return;
   quiet ? keepY() : renderMain();
   loadThumbs();
   clearTimeout(R.timer);
-  if (R.req && R.req.pending) R.timer = setTimeout(() => { if (S.view === 'records' && R.open === id) loadReq(id, true); }, 15000);
+  if (R.req && (R.req.pending || (R.req.baseJob && R.req.baseJob.pending))) R.timer = setTimeout(() => { if (S.view === 'records' && R.open === id) loadReq(id, true); }, 15000);
 }
 async function loadThumbs() {
   const r = R.req; if (!r || !r.items) return;
@@ -896,7 +906,9 @@ function recHtml() {
       <span><b class="mono">${esc(r.id)}</b><div class="sub">${esc(r.at.slice(5, 16))} 申請</div></span>
       <span class="full"><b>${esc(r.type)}</b>　${esc(r.project)}　${r.n} 支<div class="sub">${esc(r.when)}</div></span>
       <span>${stateChip(r)}</span>
-      <i class="ti ti-chevron-right" style="color:#9AA4B2;justify-self:end"></i></div>`).join('')}</div>`;
+      <span class="rq-act">${r.pending ? '' : `<button class="btn ghost ico" title="刪除這筆紀錄" data-id="${esc(r.id)}" onclick="event.stopPropagation();R.del=this.dataset.id;keepY()"><i class="ti ti-trash"></i></button>`}<i class="ti ti-chevron-right" style="color:#9AA4B2"></i></span></div>
+      ${R.del === r.id ? `<div class="confirm" style="margin:0;border-radius:0" onclick="event.stopPropagation()"><div>刪除 <b>${esc(r.id)}</b>？只會從這個清單移除，<b>NAS 上的截圖檔案不會刪除</b>；已經設成基準畫面的也不受影響。</div>
+        <div class="row" style="margin-top:10px"><button class="btn danger" onclick="delReq()" ${R.delBusy ? 'disabled' : ''}><i class="ti ti-trash"></i>${R.delBusy ? '刪除中…' : '確定刪除'}</button><button class="btn ghost" onclick="R.del='';keepY()">取消</button></div></div>` : ''}`).join('')}</div>`;
 }
 function resHtml() {
   const back = `<div class="row"><button class="btn ghost" style="padding-left:0" onclick="backToList()"><i class="ti ti-arrow-left"></i>我的申請紀錄</button></div>`;
@@ -907,13 +919,16 @@ function resHtml() {
   const nas = '★Taifo-pmo-tools★\\' + r.nasDir + '\\';
   const busy = r.pending > 0;
   return back + `
-    <div class="row"><h2 class="title">${esc(r.type)}結果</h2><span class="sub"><b class="mono" style="color:var(--ink)">${esc(r.id)}</b>　${esc(r.project)}　要求時間 ${esc(r.when)}</span></div>
+    <div class="row"><h2 class="title">${esc(r.type)}結果</h2><span class="sub"><b class="mono" style="color:var(--ink)">${esc(r.id)}</b>　${esc(r.project)}　要求時間 ${esc(r.when)}</span>
+      ${!busy && !R.bmode && r.ok ? `<button class="btn" style="margin-left:auto" onclick="R.bmode=true;R.bsel={};R.bconfirm=false;R.marks={};R.confirm=false;keepY()"><i class="ti ti-photo-check"></i>設為基準畫面</button>` : ''}</div>
     <div class="sumrow"><div class="sum"><b>${r.ok}</b><span>成功</span></div><div class="sum bad"><b>${r.fail}</b><span>查無影像／失敗</span></div><div class="sum"><b>${r.n}</b><span>總數</span></div>
       <div class="nas"><div class="sub">存放位置</div><div class="code">${esc(nas)}</div><button class="btn" style="min-height:32px;padding:4px 10px" data-p="${esc(nas)}" onclick="copyText(this.dataset.p)"><i class="ti ti-copy"></i>複製</button></div></div>
-    ${busy ? `<div class="hint" style="margin-top:12px"><i class="ti ti-loader-2"></i>公司電腦處理中，還剩 ${r.pending} 支；這頁每 15 秒自動更新</div>`
+    ${baseJobHint(r)}
+    ${R.bmode ? `<div class="hint" style="margin-top:12px"><i class="ti ti-photo-check"></i>勾選要設為基準畫面的攝影機（只能選成功的截圖）。會用 NAS 上的原圖，不用重新截。</div>`
+      : busy ? `<div class="hint" style="margin-top:12px"><i class="ti ti-loader-2"></i>公司電腦處理中，還剩 ${r.pending} 支；這頁每 15 秒自動更新</div>`
       : `<div class="hint" style="margin-top:12px"><i class="ti ti-info-circle"></i>請核對每張畫面左上角的時間。時間不對的，勾「時間不對」並填畫面上顯示的時間，再按下方的重拍按鈕。</div>`}
     <div class="grid">${r.items.map(i => shotHtml(r, i, busy)).join('')}</div>
-    ${busy ? '' : R.confirm ? `<div class="bar"><div class="sub">重拍 ${marked.map(esc).join('、')}，並把時鐘偏差記到攝影機主檔，確定嗎？</div><span class="row"><button class="btn" onclick="R.confirm=false;keepY()" ${R.busy ? 'disabled' : ''}>取消</button><button class="btn pri" onclick="doReshoot()" ${R.busy ? 'disabled' : ''}><i class="ti ti-camera-rotate"></i>${R.busy ? '送出中…' : '確定重拍'}</button></span></div>`
+    ${R.bmode ? baseBarHtml(r) : busy ? '' : R.confirm ? `<div class="bar"><div class="sub">重拍 ${marked.map(esc).join('、')}，並把時鐘偏差記到攝影機主檔，確定嗎？</div><span class="row"><button class="btn" onclick="R.confirm=false;keepY()" ${R.busy ? 'disabled' : ''}>取消</button><button class="btn pri" onclick="doReshoot()" ${R.busy ? 'disabled' : ''}><i class="ti ti-camera-rotate"></i>${R.busy ? '送出中…' : '確定重拍'}</button></span></div>`
       : `<div class="bar"><div class="sub">${marked.length ? `已選 ${marked.length} 支：${marked.map(esc).join('、')}` : '沒有勾選要重拍的攝影機'}</div><button class="btn pri" ${marked.length ? '' : 'disabled'} onclick="R.confirm=true;keepY()"><i class="ti ti-camera-rotate"></i>只重拍選取的 ${marked.length} 支</button></div>`}`;
 }
 function shotHtml(r, i, busy) {
@@ -928,6 +943,12 @@ function shotHtml(r, i, busy) {
     : `<div class="ph black"><i class="ti ti-video-off"></i><span>${esc(i.result || '無畫面')}</span></div>`;
   const tag = i.result === '成功' ? (i.redo ? '<span class="st st-正常">已重拍</span>' : '') : pending ? '' : `<span class="st st-離線">${esc(i.result)}</span>`;
   let foot;
+  if (R.bmode) {
+    const ok = i.result === '成功', on = !!R.bsel[i.no];
+    foot = ok ? `<label class="chk" style="padding:0 10px;min-height:36px"><input type="checkbox" data-no="${esc(i.no)}" ${on ? 'checked' : ''} onchange="bPick(this.dataset.no,this.checked)">設為基準</label>
+        ${i.baseVer ? `<div class="sub fx">已有基準（第 ${i.baseVer} 版）</div>` : ''}` : `<div class="sub fx">${pending ? esc(i.result) : '不是成功的截圖，不能設為基準'}</div>`;
+    return `<div class="shot ${on ? 'bk' : ''}">${pic}<div class="si"><b>${esc(i.no)}</b><span class="full">${esc(i.name)}</span>${tag}</div>${foot}</div>`;
+  }
   if (pending) foot = `<div class="sub fx">要求 ${esc(i.requested.slice(11, 16))}${i.drift ? `，時鐘${driftText(i.drift, true)}已調整` : ''}</div>`;
   else if (i.result !== '成功') foot = `<div class="sub fx">${esc(i.msg || '這段時間沒有錄影畫面，已放黑色替代圖')}</div>
       <label class="chk" style="padding:0 10px;min-height:36px"><input type="checkbox" data-no="${esc(i.no)}" ${m ? 'checked' : ''} ${busy ? 'disabled' : ''} onchange="markShot(this.dataset.no,this.checked)">重拍這支</label>
@@ -1174,6 +1195,57 @@ async function blLoadHist() {
     catch (e) { BIMG[h.fileId] = 'x'; }
     if (S.sel === no && B.hist) keepY();
   }
+}
+
+
+// ---------- 結果頁：批次設為基準畫面 ----------
+function baseJobHint(r) {
+  const j = r.baseJob; if (!j) return '';
+  if (j.pending) return `<div class="hint" style="margin-top:12px"><i class="ti ti-loader-2"></i>基準畫面轉存中，還剩 ${j.pending}／${j.n} 支；這頁每 15 秒自動更新</div>`;
+  const okN = j.n - j.fail.length;
+  return `<div class="hint" style="margin-top:12px"><i class="ti ti-photo-check"></i>已把 ${okN} 支設為基準畫面${j.fail.length ? `；<b>${j.fail.length} 支沒有成功</b>：${j.fail.map(f => esc(f.no) + (f.msg ? '（' + esc(f.msg) + '）' : '')).join('、')}` : ''}</div>`;
+}
+function bPick(no, on) { if (on) R.bsel[no] = true; else delete R.bsel[no]; R.bconfirm = false; keepY(); }
+function bAll(on) { R.bsel = {}; if (on) R.req.items.filter(i => i.result === '成功').forEach(i => R.bsel[i.no] = true); R.bconfirm = false; keepY(); }
+function baseBarHtml(r) {
+  const ok = r.items.filter(i => i.result === '成功'), sel = ok.filter(i => R.bsel[i.no]);
+  const has = sel.filter(i => i.baseVer);
+  if (R.bconfirm) return `<div class="bar bconf"><div style="flex:1;min-width:0">
+      <div><b>要把 ${sel.length} 支設為基準畫面。</b>${has.length ? `其中 <b>${has.length} 支已經有基準畫面</b>，確認後會一併換成這次的畫面，舊的保留在「歷史版本」（換下後保留 1 年）：` : '這些都還沒有基準畫面。'}</div>
+      ${has.length ? `<div class="bhas">${has.map(i => `<span class="chip"><b>${esc(i.no)}</b>第 ${i.baseVer} 版</span>`).join('')}</div>
+        <div class="f ${R.berr ? 'err' : ''}" style="margin-top:10px"><label>更新原因 <b>*</b>（這批共用）</label><textarea id="bwhy" rows="2" placeholder="例如：年度重新留存、鏡頭全面調整後重新留存" oninput="R.bwhy=this.value">${esc(R.bwhy)}</textarea>${R.berr ? `<span class="em">${esc(R.berr)}</span>` : ''}</div>` : ''}
+      <div class="row" style="margin-top:10px"><button class="btn pri" onclick="bSubmit()" ${R.bbusy ? 'disabled' : ''}><i class="ti ti-check"></i>${R.bbusy ? '送出中…' : has.length ? '確認一併更新' : '確認設定'}</button><button class="btn ghost" onclick="R.bconfirm=false;keepY()" ${R.bbusy ? 'disabled' : ''}>返回</button></div></div></div>`;
+  return `<div class="bar"><label class="chk" style="margin:0"><input type="checkbox" ${ok.length && sel.length === ok.length ? 'checked' : ''} onchange="bAll(this.checked)">全選成功的 ${ok.length} 支</label>
+    <span class="sub">已選 ${sel.length} 支${sel.filter(i => i.baseVer).length ? `（${sel.filter(i => i.baseVer).length} 支已有基準）` : ''}</span>
+    <span class="row" style="margin-left:auto"><button class="btn ghost" onclick="R.bmode=false;R.bsel={};keepY()">取消</button><button class="btn pri" ${sel.length ? '' : 'disabled'} onclick="R.bconfirm=true;R.berr='';keepY()"><i class="ti ti-arrow-right"></i>下一步</button></span></div>`;
+}
+async function bSubmit() {
+  if (R.bbusy) return;
+  const nos = Object.keys(R.bsel), has = R.req.items.filter(i => R.bsel[i.no] && i.baseVer);
+  R.bwhy = (document.getElementById('bwhy') || {}).value || R.bwhy || '';
+  if (has.length && !R.bwhy.trim()) { R.berr = '請填更新原因'; keepY(); return; }
+  R.bbusy = true; keepY();
+  try {
+    const r = await api('baselineBatch', { id: R.req.id, nos, why: R.bwhy.trim() });
+    toast('已送出：' + r.count + ' 支會在背景設為基準畫面');
+    Object.keys(BLD).forEach(k => delete BLD[k]);
+    Object.assign(R, { bmode: false, bsel: {}, bconfirm: false, bwhy: '', berr: '', bbusy: false });
+    loadReq(R.req.id, true);
+  } catch (e) {
+    R.bbusy = false;
+    if ((e.errors || []).some(x => x.field === 'why')) R.berr = '請填更新原因'; else toast(e.msg || '送出失敗', 4000);
+    keepY();
+  }
+}
+async function delReq() {
+  if (R.delBusy) return;
+  R.delBusy = true; keepY();
+  try {
+    await api('deleteRequest', { id: R.del });
+    R.list = R.list.filter(x => x.id !== R.del);
+    toast('已刪除 ' + R.del);
+  } catch (e) { toast(e.msg || '刪除失敗', 4000); }
+  R.del = ''; R.delBusy = false; keepY();
 }
 
 boot();
